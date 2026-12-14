@@ -1,8 +1,10 @@
 """Uso:
-  python main.py ejemplo   -> renderiza el video de ejemplo (integrales) sin Groq ni TikTok
-  python main.py probar    -> genera UN video con Groq en out/cola, sin subir
+  python main.py probar    -> genera UN video con Groq en out/pendientes, sin subir
   python main.py login     -> iniciás sesión en TikTok a mano, una sola vez
-  python main.py correr    -> modo automático: un video cada INTERVALO_MIN minutos
+  python main.py correr    -> modo automático (ritmo orgánico, aprende de las métricas)
+  python main.py reporte   -> qué formatos, fondos y voces rinden más
+  python main.py exportar  -> vuelca las métricas anónimas a docs/datos.json (para los gráficos)
+  python main.py subir     -> publica YA el video más viejo de la cola
 """
 import json
 import sys
@@ -10,7 +12,7 @@ import threading
 import time
 import traceback
 
-from granja import config, guion_mate, render
+from granja import cerebro, config, guion_mate, render
 
 
 def producir_uno():
@@ -33,18 +35,42 @@ def _limpiar_restos():
                 d.rmdir()
 
 
+avisado = [False]
+
+
 def _productor():
     """Mantiene COLCHON videos listos para que la publicación nunca espere al render."""
     while True:
         try:
+            if not guion_mate.presupuesto_ok():
+                print("[groq] presupuesto diario de tokens usado: se sigue publicando lo que hay en cola y se genera mañana")
+                time.sleep(1800)
+                continue
             if len(list(config.COLA.glob("*.mp4"))) < config.COLCHON:
                 producir_uno()
                 continue
+        except guion_mate.LimiteDiario as e:
+            print(f"[groq] límite diario de Groq alcanzado: la granja se reactiva sola en {e.espera // 60} min")
+            time.sleep(e.espera)
+            continue
         except Exception:
             traceback.print_exc()
             time.sleep(60)
             continue
         time.sleep(20)
+
+
+ultima_medicion = [0.0]
+
+
+def medir(tiktok_web):
+    """Lee los números reales de los videos publicados para que el cerebro aprenda."""
+    ultima_medicion[0] = time.time()
+    try:
+        n = cerebro.actualizar_metricas(cerebro.parsear_studio(tiktok_web.leer_metricas()))
+        print(f"[cerebro] métricas actualizadas ({n} videos)")
+    except Exception:
+        traceback.print_exc()
 
 
 def correr():
@@ -54,10 +80,16 @@ def correr():
     threading.Thread(target=_productor, daemon=True).start()
     while True:
         turno = ritmo.proximo_turno()
-        espera = turno - time.time()
-        if espera > 0:
+        if turno - time.time() > 0:
             print(f"[ritmo] próxima publicación a las {time.strftime('%H:%M', time.localtime(turno))}")
-            time.sleep(espera)
+        while time.time() < turno:
+            if turno - time.time() > 900 and time.time() - ultima_medicion[0] > 3 * 3600:
+                medir(tiktok_web)
+            time.sleep(min(300, max(1, turno - time.time())))
+        if not (config.RAIZ / "state" / "publicar_ok").exists():  # hasta que des el OK, se genera pero no se sube nada
+            print("[espera] videos generándose; no se publica hasta que se apruebe (state/publicar_ok)")
+            time.sleep(300)
+            continue
         pendientes = sorted(config.COLA.glob("*.mp4"), key=lambda p: p.stat().st_mtime)
         if not pendientes:
             print("[aviso] cola vacía, se espera 5 minutos")
@@ -69,6 +101,7 @@ def correr():
             tiktok_web.subir(video, meta)
             print(f"[subido] {meta['titulo']}")
             ritmo.registrar()
+            cerebro.registrar_publicacion(meta)
             video.unlink(missing_ok=True)  # ya publicado: se borra para no ocupar espacio
             video.with_suffix(".json").unlink(missing_ok=True)
         except Exception:
@@ -117,11 +150,16 @@ def empezar():
 
 if __name__ == "__main__":
     orden = sys.argv[1] if len(sys.argv) > 1 else ""
-    if orden == "ejemplo":
-        from granja.ejemplo_integrales import EJEMPLO
-        print(render.renderizar(EJEMPLO))
+    if orden == "exportar":
+        cerebro.exportar()
     elif orden == "probar":
-        producir_uno()
+        while True:
+            try:
+                producir_uno()
+                break
+            except guion_mate.LimiteDiario as e:
+                print(f"[groq] límite diario alcanzado: reintento solo en {e.espera // 60} min")
+                time.sleep(e.espera)
     elif orden == "clave":
         clave()
     elif orden == "empezar":
@@ -129,6 +167,8 @@ if __name__ == "__main__":
     elif orden == "login":
         from granja import tiktok_web
         tiktok_web.login()
+    elif orden == "reporte":
+        print(cerebro.reporte())
     elif orden == "correr":
         correr()
     elif orden == "subir":  # sube YA el video más viejo de la cola (sin esperar el turno) y cuenta como publicación
@@ -137,6 +177,7 @@ if __name__ == "__main__":
         m = json.loads(v.with_suffix(".json").read_text())
         tiktok_web.subir(v, m)
         ritmo.registrar()
+        cerebro.registrar_publicacion(m)
         v.unlink(missing_ok=True)
         v.with_suffix(".json").unlink(missing_ok=True)
         print(f"[subido] {m['titulo']}")

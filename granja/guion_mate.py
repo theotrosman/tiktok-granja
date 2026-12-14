@@ -9,6 +9,7 @@ import time
 from groq import APIError, Groq
 
 from . import config
+from . import cerebro
 from .estado import guardar, leer
 
 TEMAS = [
@@ -35,7 +36,7 @@ TEMAS = [
 ]
 VOCES = ["es-UY-MateoNeural", "es-AR-ElenaNeural", "es-UY-ValentinaNeural", "es-MX-JorgeNeural",
          "es-CL-LorenzoNeural", "es-ES-AlvaroNeural", "es-CO-GonzaloNeural", "es-VE-SebastianNeural", "es-US-AlonsoNeural"]
-TIPOS = {"texto_grande", "ecuacion", "grafico", "numero", "figura", "lista", "barras", "personas", "simulacion", "recta", "flujo", "circulos", "reddit", "tangente", "riemann"}
+TIPOS = {"texto_grande", "ecuacion", "grafico", "numero", "figura", "lista", "barras", "personas", "simulacion", "recta", "flujo", "circulos", "reddit", "tangente", "riemann", "aldea", "cuenta", "pueblo3d"}
 ILUSTRADOS = {"tangente", "riemann", "barras", "personas", "simulacion", "recta", "flujo", "circulos", "grafico", "figura", "numero"}
 MOODS = {"feliz", "enojado", "loco", "asombrado"}
 
@@ -43,6 +44,12 @@ MOODS = {"feliz", "enojado", "loco", "asombrado"}
 # Formas de enganchar en los primeros segundos. Cada video usa una distinta; el código elige al azar.
 FORMATOS = {
     "reddit_joda": (4, "FORMATO: HISTORIA ZARPADA Y GIRO. Escenas 1 a 3: una historia estilo foro de internet contada en primera persona, ultrazarpada, absurda y delirante, que NO tiene nada que ver con matemática (ni con números ni con cuentas: es un drama de vecinos, familia, bodas, jefes, mascotas, ex, consorcio...), al estilo 'el cachondo de mi hijo hizo tal cosa' (escandaloso y absurdo, no cruel), SIN sexo, violencia real ni discriminación. La escena 1 es el visual 'reddit' con el título de la publicación (máx 110 caracteres, es el hook). Las escenas 2 y 3 continúan la historia: cada una es UNA ORACIÓN COMPLETA de 10 a 14 palabras de narración, con escalada (situación, giro absurdo, desenlace delirante), contada por alguien indignado y con detalles específicos y ridículos; visual 'texto_grande' de máx 4 palabras con lo más bizarro de esa oración. Escena 4: la narración es exactamente 'Era joda. Vamos a estudiar un poquito.' con visual texto_grande 'ERA JODA' y reaccion 'JAJA'. Desde ahí empieza la clase del tema, que es seria en el contenido y bizarra en el tono; la historia queda atrás (se puede hacer un chiste de vuelta a ella al final)."),
+    "pueblo": (0, "FORMATO: EN ESTE PUEBLO (la tendencia viral de historias con personajes de bloques en 3D). Estructura exacta en 4 actos: (1) REGLA: la primera frase empieza con 'En este pueblo' y plantea una regla absurda, dicha en seco, que ES el concepto matemático del tema (ej: 'En este pueblo está prohibido dividir por cero'); (2) alguien rompe la regla; (3) consecuencia visible y desproporcionada (todo explota, se hace de noche, el pueblo entero entra en pánico); (4) giro final que deja el concepto clarísimo. Las primeras 4 o 5 escenas usan el visual 'pueblo3d' (con 'cartel' con la regla, 'personajes', 'accion' y 'cielo'), con frases cortísimas y deadpan, una por escena. Después vienen 4 a 6 escenas de clase que arrancan con 'Y ahora en serio:' y explican la matemática con visuales de verdad (ecuacion, grafico, tangente, riemann, barras...), terminando con el desafío para comentar."),
+    "quiz": (0, "FORMATO: EXAMEN DE 5 SEGUNDOS. Abrí con un ejercicio corto de este tema: 'tenés cinco segundos' con el visual 'cuenta' con el enunciado; después lo resolvés paso a paso (visuales ecuacion y grafico) y revelás el error en el que cae el noventa por ciento."),
+    "ranking": (0, "FORMATO: RANKING. Un top de los 3 errores o trampas más grandes de este tema, en cuenta regresiva del 3 al 1 (cada puesto es una escena con su visual que lo muestra); el número 1 es el peor y el que más sorprende."),
+    "anti_tutorial": (0, "FORMATO: ANTI-TUTORIAL. Título-hook del estilo 'Cómo arruinar tu examen de X en tres pasos': cada paso es un error clásico que cometen todos, explicado con ironía ácida y mostrado en pantalla; al final, la forma correcta en una sola escena clara."),
+    "trailer": (0, "FORMATO: TRÁILER DE PELÍCULA. Narrá este tema como el tráiler dramático de una película de acción o terror con voz de tráiler ('En un mundo donde nadie entendía las derivadas...'): el concepto es el villano, el espectador es el héroe; música imaginaria, cortes rápidos, y el 'estreno' es entender el tema con una explicación real en la mitad del tráiler."),
+    "roast": (0, "FORMATO: ROAST AL ERROR. Abrí burlándote con cariño del error más común de los estudiantes en este tema ('te voy a decir lo que hiciste en el examen y no te va a gustar'), mostralo en pantalla, y después enseñá cómo se hace bien paso a paso."),
     "pregunta_imposible": (0, "FORMATO: PREGUNTA IMPOSIBLE. Abrí con una pregunta que parece absurda o con trampa y cuya respuesta real es contraintuitiva; dejala sin responder hasta después de la mitad."),
     "te_mintieron": (0, "FORMATO: TE MINTIERON. Abrí diciendo, con total seriedad, que algo que todos creen sobre este tema es mentira, y demostralo con números durante el video."),
     "apuesta": (0, "FORMATO: LA APUESTA. Abrí desafiando al espectador: 'te apuesto que no podés/sabés X'. Dejalo pensar un segundo y después demostrá que perdió, con una cuenta que se vea en pantalla."),
@@ -58,16 +65,16 @@ PLAN = """Sos docente de matemática de secundaria y de universidad (primeros a�
 Respondé SOLO JSON: {{"partes":[{{"titulo":"título corto y llamativo","idea":"qué se aprende en esta parte, en una frase"}}]}}"""
 
 SISTEMA = """Sos el guionista de un canal de TikTok argentino que enseña matemática con animaciones, humor bizarro y lenguaje de barrio. Escribís en {idioma}, como habla la gente en la calle.
-{formato}
+En el mensaje del usuario recibís 'formato_de_este_video' (el formato de hook que tenés que usar) y 'lecciones_del_canal' (reglas aprendidas de los números reales del canal): respetalos.
 OBJETIVO: que se aprenda de verdad la idea de esta parte y que sea IMPOSIBLE de skipear.
 HOOK (primera escena, lo más importante): una primera frase de máximo 14 palabras, bizarra, impactante y casi ilegal de tan absurda, que prometa algo que se cumple al final. Ejemplos del nivel que busco: 'Si doblás un papel cuarenta y dos veces, llegás a la Luna.' / 'Existe un número tan grande que no entra en el universo, ni escrito con átomos.' / 'Hay una trampa matemática por la que el casino siempre te gana, aunque juegues bien.' La frase tiene que dar curiosidad inmediata y un poco de miedo. En partes 2 en adelante: mismo nivel de hook, con una referencia de media línea a lo anterior.
-HUMOR: bizarro y absurdo de verdad, que dé risa de verdad. NADA de humor 'argentino' forzado ni referencias de postal: prohibido el mate, el asado, el colectivo, el dólar, la Scaloneta, la suegra, el WhatsApp de la familia, el kiosco, y cualquier lista de tópicos locales. La gracia sale de la lógica: agarrar una idea matemática y llevarla a una consecuencia delirante contada con cara seria (deadpan); comparaciones surrealistas y muy específicas; escalada (cada frase más desquiciada que la anterior); un giro inesperado en las últimas palabras de la frase; datos reales que suenan inventados; el profe que se queda sin palabras ante lo absurdo del universo; narrador que habla con total seriedad de cosas ridículas. Los chistes son de ingenio, no de rellenar con muletillas. Hablá natural en español rioplatense, sin forzarlo ni exagerar el acento.
+HUMOR ÁCIDO Y BIZARRO: sarcasmo filoso y absurdo que da risa de verdad, con mala leche pero con cariño: reírse de las situaciones, de las ideas, de los errores clásicos y del propio narrador, nunca de personas por cómo son (ejemplos de tono: 'la matemática no te odia, simplemente sos vos', 'este resultado es tan obvio que ofende', 'tu calculadora sabe más que vos y no se lo restriega'). Cada video con un tono ligeramente distinto: seco, indignado, falsamente académico, catastrofista. NADA de humor 'argentino' forzado ni referencias de postal: prohibido el mate, el asado, el colectivo, el dólar, la Scaloneta, la suegra, el WhatsApp de la familia, el kiosco, y cualquier lista de tópicos locales. La gracia sale de la lógica: agarrar una idea matemática y llevarla a una consecuencia delirante contada con cara seria (deadpan); comparaciones surrealistas y muy específicas; escalada (cada frase más desquiciada que la anterior); un giro inesperado en las últimas palabras de la frase; datos reales que suenan inventados; el profe que se queda sin palabras ante lo absurdo del universo; narrador que habla con total seriedad de cosas ridículas. Los chistes son de ingenio, no de rellenar con muletillas. Hablá natural en español rioplatense, sin forzarlo ni exagerar el acento.
 LENGUAJE: callejero y sin filtro, pero con criterio: entre dos y cuatro groserías por video (pelotudo, la puta madre, mierda, carajo, qué hijo de puta), solo cuando suman como remate o sorpresa. Burlas amistosas al espectador de vez en cuando. PROHIBIDO: insultos discriminatorios (raza, género, orientación, discapacidad, nacionalidad), odio, sexo explícito, violencia real, autolesiones, personas reales por su nombre. Los datos tienen que ser verdaderos: no inventes cifras ni hechos.
 ORDEN OBLIGATORIO DE LAS ESCENAS: hook, clase (analogía, regla, ejemplo con números, error común), y SOLO AL FINAL, en las dos últimas escenas, el desafío para comentar y el gancho/compartir. Nunca pongas el desafío en el medio.
 CÓMO ENSEÑAR: una analogía cotidiana primero, después la regla, después UN ejemplo hecho paso a paso con números chicos (visual 'ecuacion' con los pasos), después el error más común, y al final un mini desafío para comentar. Si no es la última parte, cerrá con un gancho hacia la siguiente. Si es la última, resumí todo el curso en una frase.
 ENGANCHE (sin pasarte, sin mentir): en los primeros tres segundos tiene que haber hook hablado y texto grande en pantalla. Dejá un bucle abierto (una pregunta o promesa) que se cierra recién en la última escena. La última escena propone UN desafío concreto para comentar (una cuenta chica cuya respuesta se pueda escribir) y su última frase tiene que poder engancharse con la primera del video, para que dé ganas de volver a mirarlo. Nada de pedir likes ni seguir más de una vez, y nada que el video no cumpla: lo que promete el hook se resuelve de verdad.
 LIKES Y COMENTARIOS (lo que hace que el video viva): (1) una frase corta, filosa y muy citable, que den ganas de repetir o capturar, en el medio del video; (2) algo con lo que el espectador se identifique ('todos hicimos esto'); (3) UN solo gancho para comentar al final, binario o con número, para que contestar sea facilísimo ('¿A o B? Comentá la letra', 'Escribí el resultado, el primero que acierta gana mi respeto'); (4) una línea para compartir ('mandáselo al que dice que no sirve para nada'). Sin mendigar likes y sin trampas: nada de decir 'seguime o no te lo cuento'.
-RITMO: nunca estático. 11 a 14 escenas de 2 a 4 segundos cada una (máximo 14 palabras de narración por escena); 120 a 160 palabras de narración en total, el video dura menos de un minuto. Frases cortas y cortantes. Cambio visual en cada escena. Alterná los tipos de visual y no repitas el mismo dos veces seguidas. IMPORTANTE: los visuales tienen que MOSTRAR el tema (barras que crecen, personitas, dados simulados, rectas, flujos, círculos), no solo repetir texto: usá 'texto_grande' como máximo 3 veces en todo el video, el resto tienen que ser ilustraciones del concepto que se está diciendo en esa escena. Poné 'reaccion' (sticker gritón de 1 a 2 palabras como BOOM, ¿QUÉ?, NOOO, PA!, CARAJO) en una de cada dos escenas, en las que caiga el remate del chiste.
+RITMO: nunca estático. 9 a 12 escenas de 1,5 a 3 segundos cada una (máximo 11 palabras de narración por escena); 75 a 105 palabras de narración en total: el video dura entre 28 y 40 segundos, ni un segundo de relleno. ARRANCÁ YA: la primera escena empieza directo con la acción o la frase del hook, sin saludo, sin presentarte y sin introducción. Una sola idea por escena y poco texto en pantalla: que se pueda mirar de un tirón sin esfuerzo. Frases cortas y cortantes. Cambio visual en cada escena. Alterná los tipos de visual y no repitas el mismo dos veces seguidas; usá al menos TRES tipos de visual distintos por video, y variá la forma de mostrar la matemática de un video a otro (a veces una historia, a veces un juego, a veces una comparación o un experimento). IMPORTANTE: los visuales tienen que MOSTRAR el tema (barras que crecen, personitas, dados simulados, rectas, flujos, círculos), no solo repetir texto: usá 'texto_grande' como máximo 3 veces en todo el video, el resto tienen que ser ilustraciones del concepto que se está diciendo en esa escena. Poné 'reaccion' (sticker gritón de 1 a 2 palabras como BOOM, ¿QUÉ?, NOOO, PA!, CARAJO) en una de cada dos escenas, en las que caiga el remate del chiste.
 NARRACIÓN: es texto para leer en voz alta. SIN símbolos matemáticos, sin ^, sin llaves, sin signos igual; escribí 'x al cuadrado', 'dos más tres', 'raíz de nueve'. Los números van con letras (en los visuales, en cambio, con cifras). Sin emojis ni hashtags.
 QUÉ VISUAL USAR: el visual de cada escena tiene que ser lo que se está explicando, en lenguaje de imagen. Derivadas → 'tangente' y 'grafico'. Integrales → 'riemann' y 'grafico'. Funciones, ecuaciones y parábolas → 'grafico'. Sistemas de ecuaciones → 'grafico' (dos rectas, una escena por recta). Ecuaciones de despeje → 'ecuacion' paso a paso. Probabilidad → 'simulacion' y 'personas'. Estadística → 'barras' y 'recta'. Trigonometría → 'figura' (círculo/triángulo) y 'grafico' con sin/cos. Comparaciones de tamaño → 'circulos'. Procesos → 'flujo'. Que alguien que no sabe nada entienda mirando solo las imágenes.
 MATEMÁTICA: 100% correcta. Verificá cada cuenta.
@@ -86,6 +93,9 @@ VISUALES (uno por escena, en "visual"):
 - {{"tipo":"circulos","items":[{{"nombre":"Vos","valor":1}},{{"nombre":"Universo","valor":900}}]}}  (2 o 3 círculos con área proporcional al valor: escalas, números gigantes, comparaciones)
 - {{"tipo":"tangente","expr":"x**2","xmin":-3,"xmax":3}}  (la curva con un punto que la recorre y su recta tangente con la PENDIENTE en vivo: obligatorio para explicar derivadas, velocidad instantánea, máximos y mínimos)
 - {{"tipo":"riemann","expr":"x**2","xmin":0,"xmax":3,"a":0,"b":3}}  (el área bajo la curva entre a y b se llena de rectángulos cada vez más finos y muestra el área aproximada: obligatorio para explicar integrales)
+- {{"tipo":"aldea","casas":10,"marcadas":9,"etiqueta":"casas sin plata"}}  (pueblo en 3D con 2 a 16 casitas de bloques que aparecen una por una; las 'marcadas' saltan en rosa: proporciones, crecimiento, conteos, reparto; ideal para 'En este pueblo...')
+- {{"tipo":"pueblo3d","cartel":"PROHIBIDO DIVIDIR POR 0","personajes":3,"accion":"asusta","cielo":"dia","texto":"÷ 0"}}  (escena 3D de pueblo con personajes de bloques; "cartel" máx 28 caracteres con la regla del pueblo; "personajes" 1 a 5; "accion" del protagonista: saluda, salta, corre, cae, asusta, explota, baila o rie; "cielo": dia, noche o rojo; "texto" opcional máx 8 caracteres flotando en grande; solo para el formato 'En este pueblo')
+- {{"tipo":"cuenta","desde":5,"texto":"¿Cuánto da 7 × 8?"}}  (cuenta regresiva con reloj y el enunciado de un ejercicio: ideal para el formato examen)
 - {{"tipo":"reddit","sub":"r/HistoriasZarpadas","titulo":"título de la publicación"}}  (tarjeta de publicación de foro; solo para el formato de historia)
 Cada escena lleva "mood": feliz, enojado, loco o asombrado (la cara del profe), "narracion", y opcionalmente "reaccion".
 Respondé SOLO JSON: {{"titulo":"título del video","descripcion":"descripción para TikTok, máx 80 caracteres: una pregunta o un dato incompleto que dé curiosidad, sin hashtags","resumen":"qué se enseñó, una frase","hashtags":["5 sin #, incluí matematica y argentina"],"escenas":[...]}}"""
@@ -108,19 +118,51 @@ def _extraer(texto):
     return json.loads(m.group(0))
 
 
-def _llamar(cliente, sistema, usuario, temp, intentos=4, esfuerzo="low"):
+class LimiteDiario(RuntimeError):
+    """Se acabaron los tokens del día en Groq. `espera` = segundos hasta que se libere (según el mensaje de Groq)."""
+
+    def __init__(self, msg, espera=1800):
+        super().__init__(msg)
+        self.espera = espera
+
+
+def _espera_de(msg):
+    m = re.search(r"try again in (?:(\d+)h)?(?:(\d+)m)?(?:([\d.]+)s)?", msg)
+    if not m or not any(m.groups()):
+        return 1800
+    h, mi, se = (float(x) if x else 0.0 for x in m.groups())
+    return int(h * 3600 + mi * 60 + se) + 30
+
+
+def _uso():
+    u = leer("uso_groq.json", {"dia": "", "tokens": 0})
+    hoy = time.strftime("%Y-%m-%d")
+    return u if u["dia"] == hoy else {"dia": hoy, "tokens": 0}
+
+
+def presupuesto_ok():
+    """False si ya se gastó el presupuesto diario de tokens (GROQ_TOKENS_DIA): la granja deja de generar hasta mañana."""
+    return _uso()["tokens"] < config.GROQ_TOKENS_DIA
+
+
+def _llamar(cliente, sistema, usuario, temp, intentos=3, esfuerzo="low"):
     """Groq a veces devuelve vacío o rompe el modo JSON: se reintenta, y se cae a texto libre si hace falta."""
     ultimo = None
     for n in range(intentos):
         try:
-            args = dict(model=config.GROQ_MODEL, temperature=temp, max_completion_tokens=7000,
+            args = dict(model=config.GROQ_MODEL, temperature=temp, max_completion_tokens=4200,
                         extra_body={"reasoning_effort": esfuerzo},
                         messages=[{"role": "system", "content": sistema}, {"role": "user", "content": usuario}])
             if n % 2 == 0:
                 args["response_format"] = {"type": "json_object"}
             r = cliente.chat.completions.create(**args)
+            u = _uso()
+            u["tokens"] += getattr(getattr(r, "usage", None), "total_tokens", 0) or 0
+            guardar("uso_groq.json", u)
             return _extraer(r.choices[0].message.content)
         except (APIError, ValueError, json.JSONDecodeError) as e:
+            if any(k in str(e).lower() for k in ("per day", "tpd", "rpd", "requests per day")):
+                raise LimiteDiario(str(e)[:200], _espera_de(str(e)))
             ultimo = e
             time.sleep(12 + n * 12 if "429" in str(e) else 2 + n * 2)
     raise RuntimeError(f"Groq falló: {ultimo}")
@@ -133,7 +175,7 @@ def _texto(x):
     return "" if x.lower() in ("none", "null", "ninguna", "n/a") else x
 
 
-def _trozos(n, maximo=15):
+def _trozos(n, maximo=11):
     """Parte una narración larga en frases cortas para que las escenas duren 2 a 4 segundos."""
     frases = [f for f in re.split(r"(?<=[.!?])\s+", n) if f]
     out = []
@@ -159,6 +201,13 @@ def _valido(v):
     try:
         if t in ("barras", "circulos"):
             return len(items) >= 2 and all(isinstance(a, dict) and float(str(a.get("valor")).replace(",", ".")) >= 0 for a in items)
+        if t == "ecuacion":
+            ls = v.get("lineas") if isinstance(v.get("lineas"), list) else []
+            return 1 <= len(ls) <= 4 and all(len(str(x)) <= 30 for x in ls)
+        if t == "aldea":
+            return 2 <= float(v.get("casas")) <= 16 and 0 <= float(v.get("marcadas", 0)) <= float(v.get("casas"))
+        if t == "cuenta":
+            return bool(str(v.get("texto", "")).strip())
         if t == "personas":
             return 2 <= float(v.get("total")) <= 100 and 0 <= float(v.get("marcadas")) <= float(v.get("total"))
         if t == "simulacion":
@@ -202,29 +251,40 @@ def generar():
     act = est.get("actual")
     if not act or act["hechas"] >= len(act["partes"]):
         libres = [t for t in TEMAS if t not in est["usados"]] or TEMAS
-        tema = random.choice(libres)
+        tema = TEMAS[int(os.getenv("TEMA_IDX"))] if os.getenv("TEMA_IDX") else cerebro.elegir("tema", libres)
         plan = _llamar(cliente, PLAN.format(idioma=config.IDIOMA), f"Tema: {tema}", 0.7)["partes"][:5]
-        voz, tono, vel = random.choice(VOCES), random.choice(["-6Hz", "-3Hz", "+0Hz", "+3Hz", "+6Hz"]), random.choice(["+6%", "+10%", "+14%"])
+        voz, tono, vel = cerebro.elegir("voz", VOCES), random.choice(["-6Hz", "-3Hz", "+0Hz", "+3Hz", "+6Hz"]), random.choice(["+10%", "+14%", "+18%"])
         act = {"tema": tema, "partes": plan, "hechas": 0, "resumenes": [], "voz": voz, "tono": tono, "velocidad": vel}
     k, n = act["hechas"], len(act["partes"])
     contexto = {"tema": act["tema"], "plan_del_curso": act["partes"], "esta_es_la_parte": k + 1, "de": n,
                 "partes_anteriores": act["resumenes"], "es_la_ultima": k + 1 == n}
-    fmt = os.getenv("FORMATO") or random.choices(list(PESOS), weights=list(PESOS.values()))[0]
+    from .render import clips_de_fondo
+    fmt = os.getenv("FORMATO") or cerebro.elegir("formato", [f for f in FORMATOS if f != "reddit_joda" or clips_de_fondo()])
     _, regla = FORMATOS[fmt]
-    for _ in range(3):
+    cerebro.aprender(_llamar, cliente)
+    consejo = ""
+    sistema_base = SISTEMA.format(idioma=config.IDIOMA) + EJEMPLO  # idéntico en todas las llamadas: Groq lo reutiliza (cache)
+    contexto = dict(contexto, formato_de_este_video=regla, lecciones_del_canal=cerebro.lecciones_lista())
+    for intento in range(4):
         try:
-            g = _llamar(cliente, SISTEMA.format(idioma=config.IDIOMA, formato=regla) + EJEMPLO, json.dumps(contexto, ensure_ascii=False), 1.0, esfuerzo="medium")
-            g = _llamar(cliente, VERIFICAR, json.dumps(g, ensure_ascii=False), 0.0)
+            ctx = dict(contexto, correcciones_del_editor=consejo) if consejo else contexto
+            g = _llamar(cliente, sistema_base, json.dumps(ctx, ensure_ascii=False), 1.0, esfuerzo="medium")
             if not 7 <= len(g["escenas"]) <= 24:
                 continue
             solo_texto = sum(1 for e in g["escenas"] if isinstance(e.get("visual"), dict) and e["visual"].get("tipo") == "texto_grande")
             if solo_texto > 4:  # tienen que ser ilustraciones del tema, no puro texto
                 continue
             palabras = sum(len(_texto(e.get("narracion")).split()) for e in g["escenas"])
-            if not 95 <= palabras <= 200:  # ni un video vacío ni uno que se pase del minuto
+            if not 60 <= palabras <= 135:  # ni un video vacío ni uno que se pase del minuto
+                continue
+            nota, consejo = cerebro.criticar(_llamar, cliente, g)
+            print(f"[crítico] nota {nota:.1f}" + (f" -> reescribir: {consejo[:90]}" if nota < 7 and intento < 1 else ""))
+            if nota < 7 and intento < 1:  # guion flojo: se reescribe una vez con el consejo del editor
                 continue
             g = _normalizar(g)
             break
+        except LimiteDiario:
+            raise
         except (KeyError, TypeError, RuntimeError):
             continue
     else:
@@ -236,7 +296,8 @@ def generar():
     g["tema"] = act["tema"]
     g["formato"] = fmt
     from .render import clips_de_fondo
-    g["fondo"] = "clip" if clips_de_fondo() else ("parkour" if fmt == "reddit_joda" or random.random() < 0.35 else "formulas")
+    g["fondo"] = "clip" if clips_de_fondo() else "formulas"
+    g["hook"] = g["escenas"][0]["narracion"][:140]
     gancho = _texto(g.get("descripcion")) or titulo
     g["descripcion"] = f"Parte {k + 1}/{n} · {gancho}"[:100]
     fijos = ["matematica", "aprendeentiktok"]

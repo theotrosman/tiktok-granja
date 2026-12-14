@@ -184,7 +184,9 @@ SHADERS = [sh_julia, sh_ondas, sh_anillos, sh_tunel]
 
 def fondo(t, i):
     arr = SHADERS[i % 4](t, i // 4 + i)
-    return Image.fromarray((np.clip(arr * 0.42, 0, 1) * 255).astype("uint8")).resize((W, H), Image.BILINEAR)
+    gris = arr.mean(axis=2, keepdims=True)
+    arr = gris * 0.4 + arr * 0.6  # menos saturado: que el fondo no compita con lo que se explica
+    return Image.fromarray((np.clip(arr * 0.34, 0, 1) * 255).astype("uint8")).resize((W, H), Image.BILINEAR)
 
 
 _YY, _XX = np.mgrid[0:H, 0:W]
@@ -252,8 +254,10 @@ def esc_ecuacion(img, d, v, p, tl, col, t, i):
             continue
         ultima = k == n - 1
         tam = 78 if ultima else 64
-        while tam > 30 and ancho_txt(l, tam, "mono") > 470:
-            tam -= 4
+        while tam > 22 and ancho_txt(l, tam, "mono") > 470:
+            tam -= 3
+        while len(l) > 4 and ancho_txt(l, tam, "mono") > 470:  # último recurso: nunca se sale de la pantalla
+            l = l[:-2].rstrip() + "…"
         y = 330 + k * 140
         capa = Image.new("RGBA", (W, 130), (0, 0, 0, 0))
         dc = ImageDraw.Draw(capa)
@@ -787,9 +791,238 @@ def esc_riemann(img, d, v, p, tl, col, t, i):
     _expr_chip(d, v, col, tl)
 
 
+# ---------- "En este pueblo...": aldea en 3D isométrico (cubos con techo, como bloques) ----------
+def _poli(d, pts, fill, borde=(20, 20, 30)):
+    d.polygon(pts, fill=fill)
+    d.line(pts + [pts[0]], fill=borde, width=2)
+
+
+def _casa(d, x, y, s, base, techo, salta=0.0):
+    y -= salta
+    h = s * 0.95
+    c_l = tuple(int(c * 0.72) for c in base)
+    c_r = tuple(int(c * 0.88) for c in base)
+    _poli(d, [(x - s, y - h), (x, y + s * .5 - h), (x, y + s * .5), (x - s, y)], c_l)
+    _poli(d, [(x + s, y - h), (x, y + s * .5 - h), (x, y + s * .5), (x + s, y)], c_r)
+    ap = (x, y - h - s * .8)
+    _poli(d, [(x - s, y - h), (x, y + s * .5 - h), ap], techo)
+    _poli(d, [(x + s, y - h), (x, y + s * .5 - h), ap], tuple(int(c * 0.8) for c in techo))
+    _poli(d, [(x + s * .2, y + s * .4 - h * .0), (x + s * .6, y + s * .2), (x + s * .6, y - h * .5 + s * .2), (x + s * .2, y - h * .5 + s * .4)], (80, 52, 30))
+    _poli(d, [(x - s * .75, y - h * .65), (x - s * .35, y - h * .45), (x - s * .35, y - h * .2), (x - s * .75, y - h * .4)], (255, 226, 130))
+
+
+def _aldeano(d, x, y, s, c, salta=0.0):
+    y -= salta
+    d.rectangle((x - s * .12, y - s * .55, x + s * .12, y), fill=c, outline=(20, 20, 30))
+    d.rectangle((x - s * .13, y - s * .8, x + s * .13, y - s * .55), fill=(205, 155, 112), outline=(20, 20, 30))
+
+
+def esc_aldea(img, d, v, p, tl, col, t, i):
+    n = int(max(2, min(16, _num(v.get("casas"), 8))))
+    mar = int(max(0, min(n, _num(v.get("marcadas"), 0))))
+    cols = math.ceil(math.sqrt(n))
+    filas = math.ceil(n / cols)
+    s = min(74, 330 / (cols + 0.5))
+    cx0, cy0 = W / 2, 470 - (filas - 1) * s * .3
+    # suelo de pasto
+    ext = (max(cols, filas) + .4) * s * 1.25
+    suelo = [(cx0, cy0 - s * .9), (cx0 + ext, cy0 - s * .9 + ext * .53), (cx0, cy0 - s * .9 + ext * 1.06), (cx0 - ext, cy0 - s * .9 + ext * .53)]
+    _poli(d, suelo, (86, 160, 70), (40, 90, 40))
+    orden = sorted(range(n), key=lambda k: (k % cols) + (k // cols))
+    for k in orden:
+        q = pop((p - k / n * 0.5) / 0.14)
+        if q <= 0:
+            continue
+        gx, gy = k % cols, k // cols
+        x = cx0 + (gx - gy) * s * 1.1
+        y = cy0 + (gx + gy) * s * .62 + s * 1.2
+        marc = k >= n - mar and p > 0.55
+        salta = abs(math.sin(t * 5 + k)) * s * .12 if marc else 0.0
+        base = (230, 120, 150) if marc else (222, 205, 170)
+        techo = (200, 60, 60) if not marc else (130, 40, 160)
+        _casa(d, x, y - (1 - min(q, 1)) * 120, s * min(q, 1.05), base, techo, salta)
+        _aldeano(d, x + s * .85, y + s * .3, s * min(q, 1.05), (240, 200, 60) if marc else (70, 130, 200), salta)
+    if mar and p > 0.6:
+        s_txt = f"{mar} DE {n}"
+        a = ancho_txt(s_txt, 60) + 50
+        _barra(d, W / 2 - a / 2, 840, W / 2 + a / 2, 932, ROSA, NEGRO, 8)
+        txt(d, (W / 2, 886), s_txt, max(10, int(60 * min(pop((p - .6) / .15), 1.08))), BLANCO)
+    et = str(v.get("etiqueta", "")).upper()
+    if et:
+        for k, l in enumerate(envolver(et, 32, 480, "mono")[:2]):
+            txt(d, (W / 2, 220 + k * 42), l, 32, BLANCO, "mono", borde=4)
+
+
+def esc_cuenta(img, d, v, p, tl, col, t, i):
+    desde = int(max(2, min(9, _num(v.get("desde"), 5))))
+    ahora = max(1, desde - int(p * desde * 0.9))
+    frac = (p * desde * 0.9) % 1.0
+    for k, l in enumerate(envolver(str(v.get("texto", "")), 44, 500, "negra")[:3]):
+        a = ancho_txt(l, 44) + 40
+        _barra(d, W / 2 - a / 2, 250 + k * 84 - 36, W / 2 + a / 2, 250 + k * 84 + 36, NEGRO, col, 7)
+        txt(d, (W / 2, 250 + k * 84), l, 44, BLANCO)
+    cx, cy, r = W // 2, 640, 170
+    d.ellipse((cx - r, cy - r, cx + r, cy + r), fill=(8, 8, 14), outline=BLANCO, width=6)
+    d.arc((cx - r + 12, cy - r + 12, cx + r - 12, cy + r - 12), -90, -90 + 360 * (1 - frac), fill=ROSA, width=18)
+    txt(d, (cx, cy), str(ahora), int(190 * (1 + 0.12 * (1 - frac))), BLANCO, borde=7)
+
+
+# ---------- "En este pueblo...": escena 3D con personajes de bloques (la tendencia viral de historias) ----------
+_CIELOS = {}
+COLORES_P = [(60, 120, 230), (230, 80, 80), (80, 200, 110), (240, 190, 50), (180, 90, 220), (240, 130, 40)]
+
+
+def _cielo_p(modo):
+    if modo not in _CIELOS:
+        g = np.linspace(0, 1, 520)[:, None, None]
+        a, b = {"dia": ((70, 150, 240), (190, 225, 250)), "noche": ((8, 10, 40), (50, 40, 90)), "rojo": ((90, 10, 20), (240, 110, 40))}.get(modo, ((70, 150, 240), (190, 225, 250)))
+        arr = (np.array(a) * (1 - g) + np.array(b) * g) * np.ones((520, W, 3))
+        _CIELOS[modo] = arr.astype(np.uint8)
+    return _CIELOS[modo]
+
+
+def _brazo(d, hx, hy, largo, ang, ancho, col):
+    a = math.radians(ang)
+    ex, ey = hx + largo * math.sin(a), hy + largo * math.cos(a)
+    d.line((hx, hy, ex, ey), fill=(20, 20, 30), width=int(ancho + 5))
+    d.line((hx, hy, ex, ey), fill=col, width=int(ancho))
+    d.ellipse((ex - ancho * .5, ey - ancho * .5, ex + ancho * .5, ey + ancho * .5), fill=(250, 210, 90), outline=(20, 20, 30))
+
+
+def _roblox(shirt, pants, accion, t, p, u=60):
+    """Dibuja un personaje de bloques de frente en su propia capa y devuelve (capa, ancla_pies)."""
+    cw, ch = int(u * 6), int(u * 4.4)
+    capa = Image.new("RGBA", (cw, ch), (0, 0, 0, 0))
+    d = ImageDraw.Draw(capa)
+    x, y = cw / 2, ch - u * .25
+    fase = math.sin(t * 12)
+    corre = accion == "corre"
+    ang_i = [8, -8]
+    if accion == "saluda":
+        ang_i = [8, 150 + math.sin(t * 9) * 28]
+    elif accion in ("asusta", "explota"):
+        ang_i = [150 + math.sin(t * 25) * 6, -150 - math.sin(t * 25) * 6]
+    elif accion in ("salta", "baila", "rie"):
+        ang_i = [150 + fase * 25, -150 + fase * 25] if accion == "salta" else [30 + fase * 35, -30 + fase * 35]
+    elif corre:
+        ang_i = [fase * 50, -fase * 50]
+    ll = [fase * 25 if corre else 0, -fase * 25 if corre else 0]
+    for k, lado in enumerate((-1, 1)):  # piernas
+        hx, hy = x + lado * u * .28, y - u * .95
+        a = math.radians(ll[k])
+        ex, ey = hx + u * .95 * math.sin(a), hy + u * .95 * math.cos(a)
+        d.line((hx, hy, ex, ey), fill=(20, 20, 30), width=int(u * .5 + 5))
+        d.line((hx, hy, ex, ey), fill=pants, width=int(u * .5))
+    d.rectangle((x - u * .62, y - u * 2.0, x + u * .62, y - u * .85), fill=shirt, outline=(20, 20, 30), width=3)  # torso
+    for k, lado in enumerate((-1, 1)):
+        _brazo(d, x + lado * u * .8, y - u * 1.85, u * 1.05, ang_i[k] * (1 if lado > 0 else -1) * (-1 if lado < 0 else 1) * (1 if k else 1) if False else (ang_i[0] if lado < 0 else ang_i[1]) * (1 if lado > 0 else -1) * 1, u * .42, shirt)
+    d.rectangle((x - u * .5, y - u * 3.05, x + u * .5, y - u * 2.05), fill=(250, 214, 90), outline=(20, 20, 30), width=3)  # cabeza
+    ey_ = y - u * 2.6
+    if accion in ("asusta", "explota"):
+        for lado in (-1, 1):
+            d.ellipse((x + lado * u * .22 - u * .12, ey_ - u * .14, x + lado * u * .22 + u * .12, ey_ + u * .1), fill=BLANCO, outline=(20, 20, 30), width=2)
+            d.ellipse((x + lado * u * .22 - u * .05, ey_ - u * .08, x + lado * u * .22 + u * .05, ey_ + u * .02), fill=(20, 20, 30))
+        d.ellipse((x - u * .1, y - u * 2.35, x + u * .1, y - u * 2.15), fill=(60, 20, 20))
+    elif accion == "rie":
+        for lado in (-1, 1):
+            d.arc((x + lado * u * .22 - u * .12, ey_ - u * .1, x + lado * u * .22 + u * .12, ey_ + u * .12), 200, 340, fill=(20, 20, 30), width=4)
+        d.chord((x - u * .25, y - u * 2.45, x + u * .25, y - u * 2.15), 0, 180, fill=(90, 30, 30))
+    else:
+        for lado in (-1, 1):
+            d.ellipse((x + lado * u * .22 - u * .06, ey_ - u * .08, x + lado * u * .22 + u * .06, ey_ + u * .06), fill=(20, 20, 30))
+        d.arc((x - u * .2, y - u * 2.5, x + u * .2, y - u * 2.2), 20, 160, fill=(20, 20, 30), width=4)
+    d.rectangle((x - u * .55, y - u * 3.22, x + u * .55, y - u * 3.0), fill=tuple(c // 2 for c in shirt), outline=(20, 20, 30), width=2)  # pelo
+    return capa, (x, y)
+
+
+def _cartel(d, x, y, s, texto):
+    d.rectangle((x - 7 * s, y - 20 * s, x + 7 * s, y + 150 * s), fill=(110, 76, 44), outline=(40, 26, 14), width=3)
+    ls = envolver(texto.upper(), 28, 250, "negra")[:3]
+    alto = 40 * len(ls) + 30
+    d.rectangle((x - 135 * s, y - alto * s - 20 * s, x + 135 * s, y - 20 * s), fill=(220, 180, 120), outline=(60, 40, 20), width=int(5 * s) or 1)
+    for k, l in enumerate(ls):
+        txt(d, (x, y - alto * s + (22 + k * 40) * s), l, max(10, int(27 * s)), (40, 20, 10))
+
+
+def esc_pueblo3d(img, d, v, p, tl, col, t, i):
+    cielo = str(v.get("cielo", "dia"))
+    img.paste(Image.fromarray(_cielo_p(cielo)), (0, 0))
+    if cielo == "noche":
+        r = random.Random(3)
+        for _ in range(40):
+            xx, yy = r.randint(0, W), r.randint(40, 420)
+            d.rectangle((xx, yy, xx + 3, yy + 3), fill=BLANCO)
+    hor = 520
+    # suelo y camino
+    d.rectangle((0, hor, W, H), fill=(88, 160, 66) if cielo != "rojo" else (110, 90, 50))
+    d.polygon([(330, hor), (390, hor), (1000, H), (-280, H)], fill=(205, 178, 120) if cielo != "rojo" else (150, 110, 70))
+    for k in range(1, 7):  # franjas de pasto para dar profundidad
+        yy = hor + (k ** 2) * 14
+        d.line((0, yy, W, yy), fill=(70, 140, 52) if cielo != "rojo" else (95, 75, 40), width=2)
+    # casas a los costados (frontales, con perspectiva por tamaño)
+    for lado, n_ in ((-1, 3), (1, 3)):
+        for k in range(n_):
+            s = 1.0 - k * 0.27
+            xx = W / 2 + lado * (210 + k * 70 * 0.8) * (1.15 if k == 0 else 1)
+            yb = hor + 130 * s + 20
+            an, al = 170 * s, 130 * s
+            d.rectangle((xx - an / 2, yb - al, xx + an / 2, yb), fill=(222, 205, 170) if k % 2 else (200, 150, 120), outline=(40, 30, 20), width=3)
+            d.polygon([(xx - an / 2 - 10 * s, yb - al), (xx + an / 2 + 10 * s, yb - al), (xx, yb - al - 80 * s)], fill=(180, 55, 55), outline=(40, 30, 20))
+            d.rectangle((xx - 18 * s, yb - 60 * s, xx + 18 * s, yb), fill=(90, 58, 34))
+            d.rectangle((xx + 30 * s, yb - 100 * s, xx + 62 * s, yb - 66 * s), fill=(255, 226, 130), outline=(40, 30, 20))
+    # personajes
+    n = int(max(1, min(5, _num(v.get("personajes"), 3))))
+    accion = str(v.get("accion", "saluda"))
+    puestos = [(W / 2, 1010, 1.3)] + [(W / 2 + (-1) ** k * (110 + 85 * (k // 2)), 840 - 30 * (k // 2), 0.95) for k in range(n - 1)]
+    for k in reversed(range(n)):
+        x0, y0, s = puestos[k]
+        prin = k == 0
+        acc = accion if prin else ("asusta" if accion in ("explota", "cae", "asusta") else ("baila" if accion in ("baila", "rie") else "saluda" if k % 2 else "parado"))
+        capa, (ax, ay) = _roblox(COLORES_P[k % 6], (50, 60, 130) if k % 2 else (70, 70, 80), acc, t + k * .7, p)
+        dy = 0.0
+        ang = 0.0
+        esc_ = s * (1 + 0.04 * math.sin(t * 3 + k))
+        if accion == "salta" and prin:
+            dy = -abs(math.sin(t * 5)) * 150
+        elif accion == "cae" and prin:
+            ang = -85 * suave(p / 0.5)
+        elif accion == "corre" and prin:
+            x0 = W / 2 + math.sin(t * 2.2) * 200
+        elif accion == "explota" and prin:
+            if p > 0.5:
+                continue
+            esc_ *= 1 + 0.4 * c01((p - .35) / .15)
+        if k and acc == "asusta":
+            dy = -abs(math.sin(t * 9 + k)) * 24
+        if accion == "baila" or (accion == "rie" and prin):
+            ang = math.sin(t * 7 + k) * 7
+        cap = capa.rotate(ang, resample=Image.BICUBIC, center=(ax, ay)) if ang else capa
+        cap = cap.resize((int(cap.width * esc_), int(cap.height * esc_)), Image.BILINEAR)
+        img.paste(cap, (int(x0 - ax * esc_), int(y0 + dy - ay * esc_)), cap)
+        d.ellipse((x0 - 55 * s, y0 - 10 * s, x0 + 55 * s, y0 + 12 * s), outline=None, fill=(50, 110, 40) if cielo != "rojo" else (80, 60, 30)) if False else None
+    if accion == "explota" and p > 0.45:
+        q = c01((p - 0.45) / 0.5)
+        r = random.Random(9)
+        for _ in range(26):
+            ang_ = r.uniform(0, 6.283)
+            dist = (60 + r.uniform(0, 260)) * suave(q)
+            rad = max(2, 22 * (1 - q))
+            xx, yy = W / 2 + math.cos(ang_) * dist, 820 + math.sin(ang_) * dist * .8
+            d.ellipse((xx - rad, yy - rad, xx + rad, yy + rad), fill=r.choice([(255, 210, 60), (255, 120, 30), BLANCO]))
+        if q < .25:
+            img.paste(Image.new("RGB", (W, H), BLANCO), (0, 0), Image.new("L", (W, H), int(160 * (1 - q * 4))))
+    if v.get("cartel"):
+        _cartel(d, 190, 640, 1.0 * pop(tl / 0.3), str(v["cartel"])[:42])
+    if v.get("texto"):
+        q = pop((tl - 0.3) / 0.25)
+        s_ = str(v["texto"])[:12]
+        txt(d, (W / 2 + 5, 565), s_, max(10, int(110 * min(q, 1.1))), NEGRO, "negra", borde=0)
+        txt(d, (W / 2, 556), s_, max(10, int(110 * min(q, 1.1))), BLANCO, "negra", borde=9, borde_col=NEGRO)
+
+
 ESCENAS = {"texto_grande": esc_texto_grande, "ecuacion": esc_ecuacion, "grafico": esc_grafico,
            "numero": esc_numero, "figura": esc_figura, "lista": esc_lista, "barras": esc_barras, "personas": esc_personas,
-           "simulacion": esc_simulacion, "recta": esc_recta, "flujo": esc_flujo, "circulos": esc_circulos, "reddit": esc_reddit, "tangente": esc_tangente, "riemann": esc_riemann}
+           "simulacion": esc_simulacion, "recta": esc_recta, "flujo": esc_flujo, "circulos": esc_circulos, "reddit": esc_reddit, "pueblo3d": esc_pueblo3d, "aldea": esc_aldea, "cuenta": esc_cuenta, "tangente": esc_tangente, "riemann": esc_riemann}
 
 
 # ---------- elementos fijos ----------
@@ -885,10 +1118,7 @@ class Animador:
         # glitch: fuerte en el hook, corto en cada corte, un poquito con cada palabra
         glitch = 0.5 * math.exp(-tl * 12) + 0.12 * pulso + (0.9 * math.exp(-tl * 4) if i == 0 else 0.0)
         img = post(img, t, glitch, i)
-        if i == 0 and tl < 0.22:  # el video arranca como señal que se sintoniza
-            ruido = Image.fromarray((np.random.default_rng(int(t * 60)).random((H // 4, W // 4)) * 255).astype("uint8")).resize((W, H)).convert("RGB")
-            img = Image.blend(ruido, img, tl / 0.22)
-        elif tl < 0.05:
+        if i > 0 and tl < 0.05:
             img = Image.blend(img, Image.new("RGB", (W, H), BLANCO), 0.35)
         if self.marca is not None:
             img.paste(self.marca, (W - 428, 156), self.marca)

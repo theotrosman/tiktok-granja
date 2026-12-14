@@ -119,13 +119,19 @@ def renderizar(g, salida_dir=None, musica_vol=0.12):
     for e in escenas:
         inicios.append(0.0 if not inicios else palabras[min(acum, len(palabras) - 1)]["t"] - 0.05)
         acum += len(e["narracion"].split())
-    dur = _duracion(w / "voz.mp3") + 0.8
+    dur = _duracion(w / "voz.mp3") + 0.4
     _ass(palabras, w / "subs.ass", dur)
     fondo, lector = g.get("fondo", "formulas"), None
     if fondo == "clip":
         clip = random.choice(clips_de_fondo())
         ini = random.uniform(0, max(0.0, _duracion(clip) - dur - 2))
         lector = _Lector(clip, ini)
+        try:  # crédito del creador del fondo (las licencias CC BY lo piden)
+            cred = json.loads((FONDOS / "creditos.json").read_text()).get(clip.stem)
+            if cred and "Fondo:" not in g["descripcion"]:
+                g["descripcion"] = f"{g['descripcion']} · Fondo: {cred}"
+        except (OSError, ValueError):
+            pass
     an = Animador(escenas, inicios, dur, palabras, config.NOMBRE_CANAL, g.get("parte"), config.MARCA, fondo, lector)
 
     destino = (salida_dir or config.COLA) / f"{id_}.mp4"
@@ -163,7 +169,7 @@ def renderizar(g, salida_dir=None, musica_vol=0.12):
     if proc.returncode:
         raise RuntimeError((w / "ffmpeg.log").read_text()[-1500:])
     destino.with_suffix(".json").write_text(json.dumps(
-        {k: g.get(k) for k in ("titulo", "descripcion", "hashtags", "parte")}, ensure_ascii=False))
+        {k: g.get(k) for k in ("titulo", "descripcion", "hashtags", "parte", "formato", "fondo", "voz", "tema", "hook")}, ensure_ascii=False))
     shutil.move(str(parcial), str(destino))  # el mp4 aparece en la cola al final: nunca hay videos a medias
     for f in w.iterdir():
         f.unlink()

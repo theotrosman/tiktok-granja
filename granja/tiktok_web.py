@@ -151,3 +151,16 @@ def subir(video: Path, meta: dict):
             raise
         finally:
             ctx.close()
+
+
+def leer_metricas():
+    """Texto de la lista de contenido de TikTok Studio (vistas, me gusta y comentarios por video)."""
+    with sync_playwright() as p:
+        ctx = _contexto(p, config.TIKTOK_VISIBLE)
+        try:
+            page = ctx.pages[0] if ctx.pages else ctx.new_page()
+            page.goto("https://www.tiktok.com/tiktokstudio/content", wait_until="domcontentloaded")
+            page.wait_for_timeout(9000)
+            return page.inner_text("body")
+        finally:
+            ctx.close()
