@@ -5,3 +5,4 @@ pillow
 numpy
 playwright
 python-dotenv
+fonttools

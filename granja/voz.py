@@ -5,8 +5,8 @@ from pathlib import Path
 import edge_tts
 
 
-async def _sintetizar(texto: str, voz: str, destino: Path, velocidad: str):
-    com = edge_tts.Communicate(texto, voz, rate=velocidad, boundary="WordBoundary")
+async def _sintetizar(texto: str, voz: str, destino: Path, velocidad: str, tono: str):
+    com = edge_tts.Communicate(texto, voz, rate=velocidad, pitch=tono, boundary="WordBoundary")
     palabras = []
     with open(destino, "wb") as f:
         async for ev in com.stream():
@@ -18,6 +18,6 @@ async def _sintetizar(texto: str, voz: str, destino: Path, velocidad: str):
     return palabras
 
 
-def narrar(texto: str, voz: str, destino: Path, velocidad: str = "+8%"):
+def narrar(texto: str, voz: str, destino: Path, velocidad: str = "+8%", tono: str = "+0Hz"):
     """Devuelve la lista de palabras con su inicio/fin en segundos."""
-    return asyncio.run(_sintetizar(texto, voz, destino, velocidad))
+    return asyncio.run(_sintetizar(texto, voz, destino, velocidad, tono))

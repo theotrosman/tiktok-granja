@@ -4,7 +4,9 @@ El login lo hacés VOS una vez, a mano, en la ventana que se abre: tu contraseñ
 La sesión queda en state/tiktok_perfil (cookies de Chromium) y se reutiliza en cada subida.
 Ojo: TikTok cambia su página seguido; si un paso falla, se guarda una captura en out/error_subida.png.
 """
+import random
 import re
+import sys
 import time
 from pathlib import Path
 
@@ -46,6 +48,51 @@ def _caption(meta):
     return f"{meta.get('descripcion') or meta.get('titulo', '')} {pie}".strip()
 
 
+def _escribir_descripcion(page, editor, meta):
+    """Escribe el texto de una vez (type() se perdía al re-renderizar el editor) y verifica que quedó."""
+    base = (meta.get("descripcion") or meta.get("titulo", "")).strip()
+    for _ in range(3):
+        editor.click()
+        page.keyboard.press("Meta+A" if sys.platform == "darwin" else "Control+A")
+        page.keyboard.press("Backspace")
+        page.keyboard.insert_text(base + " ")
+        for h in meta.get("hashtags") or []:
+            page.keyboard.type("#" + h.lstrip("#"), delay=40)
+            page.wait_for_timeout(400)
+            page.keyboard.type(" ")
+        page.wait_for_timeout(800)
+        if base[:12] in editor.inner_text():
+            return
+    print("[tiktok] aviso: la descripción no quedó completa")
+
+
+def _agregar_sonido(page):
+    """Agrega un sonido de la lista 'Para ti' (lo que está en tendencia) de TikTok, a volumen bajito.
+    Va por coordenadas del editor de TikTok Studio (ventana de 1280x900). Si algo falla, el video sale igual sin sonido."""
+    try:
+        page.get_by_text("Sonidos", exact=True).first.click(timeout=8000)
+        page.wait_for_timeout(5000)
+        k = random.randint(0, 5)
+        page.mouse.click(389, 256 + 64 * k)  # botón "+" de la canción k
+        page.wait_for_timeout(4500)
+        page.mouse.click(520, 800)  # seleccionar la pista de música en la línea de tiempo
+        page.wait_for_timeout(2000)
+        page.mouse.click(1125, 193, click_count=3)  # campo "Volumen (dB)"
+        page.keyboard.type(str(config.SONIDO_DB))
+        page.keyboard.press("Enter")
+        page.wait_for_timeout(1500)
+        page.get_by_role("button", name="Guardar").first.click(timeout=8000)
+        page.wait_for_timeout(6000)
+        print(f"[tiktok] sonido en tendencia agregado (#{k + 1}, {config.SONIDO_DB} dB)")
+    except Exception as e:
+        print("[tiktok] no pude agregar sonido:", str(e)[:100])
+        try:
+            page.get_by_role("button", name="Cancelar").first.click(timeout=3000)
+            page.wait_for_timeout(2000)
+        except Exception:
+            pass
+
+
 def subir(video: Path, meta: dict):
     with sync_playwright() as p:
         ctx = _contexto(p, config.TIKTOK_VISIBLE)
@@ -57,21 +104,36 @@ def subir(video: Path, meta: dict):
                 raise RuntimeError("No hay sesión de TikTok: corré `python main.py login`")
             page.locator('input[type="file"]').first.set_input_files(str(video))
 
+            page.get_by_text(re.compile(r"^(Sustituir|Replace)$")).first.wait_for(timeout=240_000)  # terminó de cargar el video
+            page.wait_for_timeout(2000)
+            _agregar_sonido(page)
+            try:
+                page.get_by_text(re.compile(r"^(Sustituir|Replace)$")).first.wait_for(timeout=240_000)
+            except Exception:
+                pass
+            page.wait_for_timeout(2000)
             editor = page.locator('div[contenteditable="true"]').first
-            editor.wait_for(timeout=120_000)
-            editor.click()
-            page.keyboard.press("Meta+A" if __import__("sys").platform == "darwin" else "Control+A")
-            page.keyboard.press("Backspace")
-            page.keyboard.type(_caption(meta) + " ", delay=25)
+            _escribir_descripcion(page, editor, meta)
 
-            # etiqueta de contenido generado por IA, si la página la ofrece
-            ia = page.get_by_text(re.compile(r"contenido generado por IA|AI-generated content", re.I)).first
-            if ia.count():
-                try:
-                    ia.locator("xpath=ancestor::div[.//input[@type='checkbox' or @role='switch']][1]").locator(
-                        "input, [role=switch]").first.click(timeout=3000)
-                except Exception:
-                    pass
+            # etiqueta "Contenido generado por IA" (TikTok la exige): está dentro de "Mostrar más"
+            try:
+                mas = page.get_by_text("Mostrar más", exact=True)
+                if mas.count():
+                    mas.first.click(timeout=3000)
+                    page.wait_for_timeout(1000)
+                fila = page.get_by_text("Contenido generado por IA", exact=True).first
+                fila.scroll_into_view_if_needed(timeout=5000)
+                sw = fila.locator("xpath=ancestor::div[.//input[contains(@class,'Switch__input')]][1]").locator(
+                    "input[class*='Switch__input']").first
+                if not sw.is_checked():
+                    sw.click(force=True, timeout=5000)
+                    page.wait_for_timeout(1500)
+                    ok = page.get_by_role("button", name=re.compile(r"^(activar|turn on|aceptar|confirmar|entendido)$", re.I))
+                    if ok.count():
+                        ok.first.click(timeout=3000)
+                print("[tiktok] etiqueta IA activada:", sw.is_checked())
+            except Exception as e:
+                print("[tiktok] no pude activar la etiqueta de IA:", str(e)[:100])
 
             boton = page.locator('[data-e2e="post_video_button"], button:has-text("Publicar"), button:has-text("Post")').last
             for _ in range(120):  # esperar a que termine de procesar el video

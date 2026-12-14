@@ -7,18 +7,21 @@ RAIZ = Path(__file__).resolve().parent.parent
 load_dotenv(RAIZ / ".env")
 
 MUSICA = RAIZ / "assets" / "music"
-COLA = RAIZ / "out" / "cola"
+COLA = RAIZ / "out" / "pendientes"
 TRABAJO = RAIZ / "out" / "trabajo"
 ESTADO = RAIZ / "state"
 for _d in (MUSICA, COLA, TRABAJO, ESTADO):
     _d.mkdir(parents=True, exist_ok=True)
 
 GROQ_API_KEY = os.getenv("GROQ_API_KEY", "")
-GROQ_MODEL = os.getenv("GROQ_MODEL", "llama-3.3-70b-versatile")
+GROQ_MODEL = os.getenv("GROQ_MODEL", "qwen/qwen3.8-27b")
 IDIOMA = os.getenv("IDIOMA", "español rioplatense")
 VOZ_NARRADOR = os.getenv("VOZ_NARRADOR", "es-AR-TomasNeural")
 NOMBRE_CANAL = os.getenv("NOMBRE_CANAL", "Mate Sin Filtro")
+MARCA = os.getenv("MARCA", "@tu_usuario")  # marca de agua discreta en cada video
 INTERVALO_MIN = int(os.getenv("INTERVALO_MIN", "15"))
 COLCHON = int(os.getenv("COLCHON", "4"))
 # 1 = se ve la ventana del navegador al subir (recomendado al principio); 0 = oculto
 TIKTOK_VISIBLE = os.getenv("TIKTOK_VISIBLE", "1") == "1"
+# volumen (dB) del sonido en tendencia que se agrega al video: más negativo = más bajito
+SONIDO_DB = int(os.getenv("SONIDO_DB", "-24"))

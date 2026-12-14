@@ -47,12 +47,52 @@ def correr():
             try:
                 tiktok_web.subir(video, meta)
                 print(f"[subido] {meta['titulo']}")
-                video.rename(video.with_suffix(".subido"))
+                video.unlink(missing_ok=True)  # ya publicado: se borra para no ocupar espacio
+                video.with_suffix(".json").unlink(missing_ok=True)
             except Exception:
                 traceback.print_exc()
         else:
             print("[aviso] cola vacía, se espera al próximo turno")
         time.sleep(max(0, config.INTERVALO_MIN * 60 - (time.time() - inicio)))
+
+
+def clave():
+    """Solo pide la clave de Groq (oculta al tipear) y la guarda en .env. Sin tocar el login de TikTok."""
+    import getpass
+
+    env = config.RAIZ / ".env"
+    lineas = (env if env.exists() else config.RAIZ / ".env.example").read_text().splitlines()
+    print("\nPegá la clave de Groq y apretá Enter (no se ve nada mientras pegás, es normal).")
+    valor = getpass.getpass("GROQ_API_KEY: ").strip()
+    if not valor:
+        print("No pegaste nada, no cambió nada.")
+        return
+    lineas = [f"GROQ_API_KEY={valor}" if l.startswith("GROQ_API_KEY=") else l for l in lineas]
+    env.write_text("\n".join(lineas) + "\n")
+    env.chmod(0o600)
+    print("Guardada en .env. Listo.")
+
+
+def empezar():
+    """Asistente: pide la clave de Groq (no se ve al tipear), la guarda en .env y abre el login de TikTok."""
+    import getpass
+
+    env = config.RAIZ / ".env"
+    lineas = (env if env.exists() else config.RAIZ / ".env.example").read_text().splitlines()
+    print("\n1) Clave de Groq (gratis en https://console.groq.com/keys). Pegala acá y apretá Enter.")
+    print("   No se ve nada mientras pegás, es normal. Si ya la cargaste, apretá Enter sin escribir.")
+    clave = getpass.getpass("   GROQ_API_KEY: ").strip()
+    if clave:
+        lineas = [f"GROQ_API_KEY={clave}" if l.startswith("GROQ_API_KEY=") else l for l in lineas]
+    env.write_text("\n".join(lineas) + "\n")
+    env.chmod(0o600)
+    print("   Guardada en .env (ese archivo no se sube a GitHub).\n")
+    print("2) Ahora se abre una ventana de TikTok. Iniciá sesión con tu cuenta ahí, a mano.")
+    input("   Apretá Enter para abrir la ventana… ")
+    from granja import tiktok_web
+    tiktok_web.login()
+    print("\nListo. Para probar un video:  .venv/bin/python main.py probar")
+    print("Para dejarlo automático:      .venv/bin/python main.py correr")
 
 
 if __name__ == "__main__":
@@ -62,6 +102,10 @@ if __name__ == "__main__":
         print(render.renderizar(EJEMPLO))
     elif orden == "probar":
         producir_uno()
+    elif orden == "clave":
+        clave()
+    elif orden == "empezar":
+        empezar()
     elif orden == "login":
         from granja import tiktok_web
         tiktok_web.login()

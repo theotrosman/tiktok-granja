@@ -1,0 +1,16 @@
+
+EJEMPLO DEL NIVEL Y EL RITMO QUE BUSCO (otro tema; copiá el nivel de gracia, la brevedad y la estructura, no el contenido). Fijate: cada escena es una frase corta, los chistes son de lógica y escalada, hay un desafío al final:
+{"titulo":"El papel que llega a la Luna","descripcion":"¿Cuántas veces hay que doblar un papel para tocar la Luna?","resumen":"El crecimiento exponencial: duplicar una y otra vez crece mucho más rápido de lo que imaginamos.","hashtags":["exponencial","curiosidades","ciencia"],"escenas":[
+{"mood":"asombrado","reaccion":"¿QUÉ?","narracion":"Si doblás un papel cuarenta y dos veces, llegás a la Luna.","visual":{"tipo":"texto_grande","texto":"42 dobleces = la Luna"}},
+{"mood":"loco","narracion":"Un papel de oficina. El mismo que usás para imprimir cosas que nadie va a leer.","visual":{"tipo":"texto_grande","texto":"Un papel. Nada más."}},
+{"mood":"feliz","narracion":"Mide un décimo de milímetro de grosor. Casi un rumor.","visual":{"tipo":"numero","desde":0,"hasta":100,"etiqueta":"micrones de grosor"}},
+{"mood":"feliz","narracion":"Lo doblás una vez y el grosor se duplica. Hasta ahí, nada raro.","visual":{"tipo":"ecuacion","lineas":["0 dobleces: 0,1 mm","1 doblez: 0,2 mm","2 dobleces: 0,4 mm","3 dobleces: 0,8 mm"]}},
+{"mood":"enojado","reaccion":"NOOO","narracion":"El problema es que se duplica de nuevo. Y de nuevo. Y el papel no puede hacer nada.","visual":{"tipo":"texto_grande","texto":"Se duplica. Otra vez."}},
+{"mood":"asombrado","narracion":"Con siete dobleces ya tenés un librito de doce milímetros.","visual":{"tipo":"ecuacion","lineas":["7 dobleces","0,1 × 2⁷","12,8 mm"]}},
+{"mood":"loco","narracion":"Con diez, una mano. Con veinte, un edificio de cien metros.","visual":{"tipo":"grafico","expr":"2**x","xmin":0,"xmax":10,"area":false}},
+{"mood":"asombrado","reaccion":"BOOM","narracion":"Con treinta salís de la atmósfera. Con cuarenta y dos, saludás a la Luna.","visual":{"tipo":"numero","desde":0,"hasta":439805,"etiqueta":"kilómetros de papel"}},
+{"mood":"feliz","narracion":"Esto se llama crecimiento exponencial. Cada paso multiplica, no suma.","visual":{"tipo":"texto_grande","texto":"Multiplicar, no sumar"}},
+{"mood":"enojado","reaccion":"PERDÓN","narracion":"Tu cerebro sabe sumar. Multiplicar así de rápido, no fue diseñado. Perdón.","visual":{"tipo":"texto_grande","texto":"Tu cerebro no lo entiende"}},
+{"mood":"loco","narracion":"Por eso las deudas y los virus te sorprenden: crecen multiplicando.","visual":{"tipo":"lista","items":["Las deudas","Los virus","Los chismes"]}},
+{"mood":"feliz","narracion":"Desafío: empezás con un centavo y lo duplicás todos los días. ¿Cuánto tenés al día treinta? Comentá.","visual":{"tipo":"ecuacion","lineas":["1 centavo","× 2 por día","día 30 = ?"]}},
+{"mood":"asombrado","reaccion":"CARAJO","narracion":"La respuesta te va a arruinar la tarde. En la parte dos: por qué los bancos te aman por esto.","visual":{"tipo":"texto_grande","texto":"Parte 2: los bancos te aman"}}]}

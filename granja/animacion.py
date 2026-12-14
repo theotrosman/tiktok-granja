@@ -1,39 +1,93 @@
-"""Motor de animación propio. Estilo de la casa: pizarrón oscuro con tiza neón que "hierve",
-símbolos flotando, flash entre escenas y un profe que mueve la boca cuando habla.
+"""Motor de animación propio. Estilo de la casa: TIPOGRAFÍA BRUTA sobre fondos hechos con fórmulas.
 
-Todo se dibuja con Pillow cuadro por cuadro (720x1280, se escala a 1080x1920 al codificar).
+Fondos oscuros que se mueven despacio (conjuntos de Julia, ondas, túneles: matemática de verdad), mensajes en barras
+negras y ácidas que entran de golpe, y un glitch corto solo en el hook y en los cortes. Nada de dibujitos.
+
+Se dibuja con Pillow + numpy cuadro por cuadro (720x1280; se escala a 1080x1920 al codificar).
 """
+import bisect
 import math
 import random
 import re
-import textwrap
 from pathlib import Path
 
 import numpy as np
+from fontTools.ttLib import TTFont
 from PIL import Image, ImageDraw, ImageFont
 
 W, H = 720, 1280
-AMARILLO, ROSA, CIAN, VERDE, BLANCO = (255, 214, 10), (255, 61, 129), (25, 227, 255), (124, 255, 107), (245, 245, 240)
-ACENTOS = [AMARILLO, CIAN, ROSA, VERDE]
-FONDOS = [((16, 20, 48), (46, 16, 72)), ((8, 32, 44), (12, 12, 40)), ((40, 12, 40), (14, 18, 52)), ((10, 38, 30), (14, 14, 44))]
-SIMBOLOS = ["π", "Σ", "∫", "√", "∞", "±", "x²", "÷", "θ", "Δ", "%", "7", "=", "ƒ"]
+NEGRO, BLANCO = (10, 10, 15), (246, 246, 240)
+ACIDO, ROSA, CIAN, NARANJA = (190, 255, 0), (255, 64, 150), (0, 222, 255), (255, 150, 0)
+ACENTOS = [ACIDO, ROSA, CIAN, NARANJA]
 
-_SUP = Path("/System/Library/Fonts/Supplemental")
-_cache_fuentes = {}
+# ---------- tipografías con respaldo por carácter ----------
+_S = Path("/System/Library/Fonts/Supplemental")
+FAMILIAS = {
+    "negra": [(_S / "Arial Black.ttf", 0), (_S / "Arial Unicode.ttf", 0)],
+    "mono": [(_S / "Courier New Bold.ttf", 0), (Path("/System/Library/Fonts/Menlo.ttc"), 1), (_S / "Arial Unicode.ttf", 0)],
+}
+_DEJAVU = (Path("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"), 0)
+_cmaps, _fonts = {}, {}
 
 
-def fuente(tam, unicode_=False):
-    clave = (tam, unicode_)
-    if clave not in _cache_fuentes:
-        candidatas = ([_SUP / "Arial Unicode.ttf"] if unicode_ else []) + [
-            _SUP / "Arial Black.ttf", _SUP / "Arial Bold.ttf", Path("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf")]
-        for r in candidatas:
-            if r.exists():
-                _cache_fuentes[clave] = ImageFont.truetype(str(r), tam)
+def _cmap(ruta, i):
+    if (ruta, i) not in _cmaps:
+        try:
+            _cmaps[(ruta, i)] = set(TTFont(str(ruta), fontNumber=i, lazy=True).getBestCmap().keys())
+        except Exception:
+            _cmaps[(ruta, i)] = set()
+    return _cmaps[(ruta, i)]
+
+
+def _font(ruta, i, tam):
+    if (ruta, i, tam) not in _fonts:
+        _fonts[(ruta, i, tam)] = ImageFont.truetype(str(ruta), tam, index=i)
+    return _fonts[(ruta, i, tam)]
+
+
+def corridas(s, fam, tam):
+    cadena = [c for c in FAMILIAS[fam] if c[0].exists()] or [_DEJAVU]
+    out = []
+    for ch in s:
+        for ruta, i in cadena:
+            if ord(ch) in _cmap(ruta, i) or (ruta, i) == cadena[-1]:
+                f = _font(ruta, i, tam)
                 break
+        if out and out[-1][1] is f:
+            out[-1][0] += ch
         else:
-            _cache_fuentes[clave] = ImageFont.load_default()
-    return _cache_fuentes[clave]
+            out.append([ch, f])
+    return out
+
+
+def ancho_txt(s, tam, fam="negra"):
+    return sum(f.getlength(t) for t, f in corridas(str(s), fam, tam))
+
+
+def txt(d, xy, s, tam, fill=BLANCO, fam="negra", borde=0, borde_col=NEGRO, ancla="m"):
+    runs = corridas(str(s), fam, tam)
+    ancho = sum(f.getlength(t) for t, f in runs)
+    x, y = xy
+    x0 = x - ancho / 2 if ancla == "m" else (x if ancla == "l" else x - ancho)
+    yb = y + tam * 0.34
+    for t, f in runs:
+        d.text((x0, yb), t, font=f, fill=fill, anchor="ls", stroke_width=borde, stroke_fill=borde_col)
+        x0 += f.getlength(t)
+    return ancho
+
+
+def envolver(s, tam, maximo, fam="negra"):
+    lineas, actual = [], ""
+    for palabra in str(s).split():
+        prueba = (actual + " " + palabra).strip()
+        if actual and ancho_txt(prueba, tam, fam) > maximo:
+            lineas.append(actual)
+            actual = palabra
+        else:
+            actual = prueba
+    if actual:
+        lineas.append(actual)
+    return lineas or [""]
 
 
 # ---------- utilidades ----------
@@ -41,10 +95,10 @@ def c01(x):
     return max(0.0, min(1.0, x))
 
 
-def pop(x):  # rebote al aparecer
+def pop(x):
     x = c01(x)
     c1 = 1.70158
-    return 1 + (c1 + 1) * (x - 1) ** 3 + c1 * (x - 1) ** 2
+    return max(0.0, 1 + (c1 + 1) * (x - 1) ** 3 + c1 * (x - 1) ** 2)
 
 
 def suave(x):
@@ -52,28 +106,17 @@ def suave(x):
     return 1 - (1 - x) ** 3
 
 
-def _fondo(i):
-    a, b = FONDOS[i % len(FONDOS)]
-    g = np.linspace(0, 1, H)[:, None, None]
-    arr = (np.array(a) * (1 - g) + np.array(b) * g) * np.ones((H, W, 3))
-    return Image.fromarray(arr.astype("uint8"))
+def pegar(img, capa, centro, ang=0.0, esc=1.0):
+    if esc <= 0.02:
+        return
+    if ang:
+        capa = capa.rotate(ang, resample=Image.BICUBIC, expand=True)
+    if esc != 1:
+        capa = capa.resize((max(1, int(capa.width * esc)), max(1, int(capa.height * esc))), Image.BILINEAR)
+    img.paste(capa, (int(centro[0] - capa.width / 2), int(centro[1] - capa.height / 2)), capa)
 
 
-def tiza(d, pts, color, ancho, t):
-    """Línea que 'hierve': jitter distinto cada tanto, como dibujo a mano."""
-    r = random.Random(int(t * 10) * 7919 + len(pts))
-    pj = [(x + r.uniform(-1.6, 1.6), y + r.uniform(-1.6, 1.6)) for x, y in pts]
-    d.line(pj, fill=color, width=ancho, joint="curve")
-    for x, y in (pj[0], pj[-1]):
-        d.ellipse((x - ancho / 2, y - ancho / 2, x + ancho / 2, y + ancho / 2), fill=color)
-
-
-def texto(d, xy, s, fnt, fill=BLANCO, borde=0):
-    d.text(xy, s, font=fnt, fill=fill, anchor="mm", stroke_width=borde, stroke_fill=(10, 10, 20))
-
-
-def _tramo(pts, frac):
-    """Primer 'frac' de la longitud de una polilínea."""
+def tramo(pts, frac):
     seg = [math.dist(pts[i], pts[i + 1]) for i in range(len(pts) - 1)]
     objetivo, acum, out = sum(seg) * c01(frac), 0.0, [pts[0]]
     for i, s in enumerate(seg):
@@ -86,56 +129,140 @@ def _tramo(pts, frac):
     return out
 
 
-def _capa_pop(tam, dibujar, escala, centro, img):
-    """Dibuja en una capa transparente, la escala y la pega: animación de 'pop'."""
-    capa = Image.new("RGBA", tam, (0, 0, 0, 0))
-    dibujar(ImageDraw.Draw(capa))
-    if escala <= 0.02:
-        return
-    capa = capa.resize((max(1, int(tam[0] * escala)), max(1, int(tam[1] * escala))), Image.BILINEAR)
-    img.paste(capa, (int(centro[0] - capa.width / 2), int(centro[1] - capa.height / 2)), capa)
+def linea(d, pts, col, w):
+    """Línea con un resplandor suave (tres pasadas)."""
+    d.line(pts, fill=tuple(int(c * 0.28) for c in col), width=w * 3, joint="curve")
+    d.line(pts, fill=tuple(int(c * 0.65) for c in col), width=int(w * 1.6), joint="curve")
+    d.line(pts, fill=col, width=w, joint="curve")
+
+
+# ---------- fondos con fórmulas ----------
+SW, SH = 216, 384
+_X, _Y = np.meshgrid(np.linspace(-1, 1, SW), np.linspace(-SH / SW, SH / SW, SH))
+_PAL = [(0.00, 0.12, 0.25), (0.30, 0.45, 0.60), (0.80, 0.90, 0.30), (0.55, 0.20, 0.35)]
+
+
+def _pal(v, k):
+    return 0.5 + 0.5 * np.cos(6.28318 * (v[..., None] + np.array(_PAL[k % 4])))
+
+
+def sh_julia(t, k):
+    c = 0.7885 * np.exp(1j * (0.35 * t + k))
+    z = (_X + 1j * _Y) * 1.25
+    n = np.zeros(z.shape)
+    for _ in range(14):
+        m = np.abs(z) < 2.0
+        z = np.where(m, z * z + c, z)
+        n += m
+    return _pal(n / 14 + 0.05 * t, k)
+
+
+def sh_ondas(t, k):
+    x, y = _X * 1.6, _Y * 1.6
+    for j in range(3):
+        x = x + 0.45 * np.sin(1.9 * y + t * 0.7 + j)
+        y = y + 0.45 * np.sin(1.4 * x - t * 0.5 + j * 2)
+    return _pal(0.5 * np.sin(3 * x) + 0.5 * np.sin(3 * y) + 0.05 * t, k)
+
+
+def sh_anillos(t, k):
+    s = 0
+    for j in range(3):
+        s = s + np.sin(16 * np.hypot(_X - 0.7 * math.sin(t * 0.4 + j * 2.1), _Y - 1.1 * math.cos(t * 0.35 + j * 1.7)) - 2.6 * t)
+    return _pal(s * 0.2 + 0.5, k)
+
+
+def sh_tunel(t, k):
+    r = np.hypot(_X, _Y * 0.8) + 1e-3
+    a = np.arctan2(_Y, _X)
+    v = 0.35 / r + 0.5 * t
+    return _pal(0.25 * v + 0.25 * np.sin(a * 5 + v * 6), k) * np.clip(r * 1.8, 0.3, 1)[..., None]
+
+
+SHADERS = [sh_julia, sh_ondas, sh_anillos, sh_tunel]
+
+
+def fondo(t, i):
+    arr = SHADERS[i % 4](t, i // 4 + i)
+    return Image.fromarray((np.clip(arr * 0.42, 0, 1) * 255).astype("uint8")).resize((W, H), Image.BILINEAR)
+
+
+_YY, _XX = np.mgrid[0:H, 0:W]
+_VIG = (1 - 0.4 * (((_XX - W / 2) / (W / 2)) ** 2 + ((_YY - H / 2) / (H / 2)) ** 2) / 2).astype(np.float32)[..., None]
+
+
+def post(img, t, glitch, i):
+    """Viñeta siempre; separación de colores y cortes horizontales solo cuando hay glitch (hook y cambios de escena)."""
+    a = np.asarray(img).astype(np.float32)
+    rng = np.random.default_rng(int(t * 24) * 31 + i)
+    if glitch > 0.35:
+        for _ in range(int(1 + glitch * 3)):
+            y0, h = int(rng.integers(0, H - 100)), int(rng.integers(8, 70))
+            a[y0:y0 + h] = np.roll(a[y0:y0 + h], int(rng.integers(-50, 50) * min(glitch * 1.4, 1.2)), axis=1)
+    dx = int(1 + glitch * 12)
+    a[..., 0] = np.roll(a[..., 0], dx, axis=1)
+    a[..., 2] = np.roll(a[..., 2], -dx, axis=1)
+    return Image.fromarray(np.clip(a * _VIG, 0, 255).astype(np.uint8))
 
 
 # ---------- escenas ----------
-def esc_texto_grande(img, d, v, p, tl, col):
+def _barra(d, x0, y0, x1, y1, relleno, sombra_col, off=9):
+    d.rectangle((x0 + off, y0 + off, x1 + off, y1 + off), fill=sombra_col)
+    d.rectangle((x0, y0, x1, y1), fill=relleno)
+
+
+def esc_texto_grande(img, d, v, p, tl, col, t, i):
     s = str(v.get("texto", "")).upper()
-    medidor = ImageDraw.Draw(Image.new("RGB", (10, 10)))
-    tam, lineas = 64, [s]
-    for tam in (130, 110, 92, 78, 64, 52):
-        lineas = textwrap.wrap(s, max(6, int(600 / (tam * 0.62))), break_long_words=False) or [s]
-        if len(lineas) <= 4 and max(medidor.textlength(l, font=fuente(tam)) for l in lineas) <= 640:
+    tam, lineas = 56, [s]
+    for tam in (116, 100, 88, 76, 64, 54):
+        lineas = envolver(s, tam, 590)
+        if len(lineas) <= 4:
             break
-    alto = len(lineas) * int(tam * 1.12) + 40
-    parpadeo = AMARILLO if int(tl * 8) % 2 == 0 and tl < 1.2 else col
+    palabras = [l.split() for l in lineas]
+    total = sum(len(x) for x in palabras)
+    visibles = max(1, math.ceil(total * suave(tl / 0.4)))
+    alto = len(lineas) * int(tam * 1.5) + 70
+    capa = Image.new("RGBA", (W, alto), (0, 0, 0, 0))
+    dc = ImageDraw.Draw(capa)
+    for k, ws in enumerate(palabras):
+        n = min(len(ws), visibles)
+        visibles -= n
+        if n <= 0:
+            break
+        l = " ".join(ws[:n])
+        a = ancho_txt(l, tam)
+        cy = 40 + tam * 0.75 + k * tam * 1.5
+        oscuro = k % 2 == 0
+        _barra(dc, W / 2 - a / 2 - 24, cy - tam * 0.68, W / 2 + a / 2 + 24, cy + tam * 0.68,
+               NEGRO if oscuro else col, col if oscuro else BLANCO)
+        txt(dc, (W / 2, cy), l, tam, BLANCO if oscuro else NEGRO)
+    r = random.Random(int(t * 24))
+    sh = max(0, 1 - tl / 0.35) * 14
+    pegar(img, capa, (W // 2 + r.uniform(-sh, sh), 560 + r.uniform(-sh, sh)), math.sin(t * 2.0) * 1.3,
+          pop(tl / 0.3) * (1 + 0.02 * math.sin(t * 4)))
 
-    def dib(dd):
-        for k, l in enumerate(lineas):
-            texto(dd, (W // 2, 20 + tam * 0.6 + k * tam * 1.12), l, fuente(tam), parpadeo if k % 2 == 0 else BLANCO, 8)
 
-    sh = max(0, 1 - tl / 0.6) * 14
-    _capa_pop((W, alto), dib, pop(tl / 0.35) * (1 + 0.05 * p),
-              (W // 2 + random.uniform(-sh, sh), 520 + random.uniform(-sh, sh)), img)
-
-
-def esc_ecuacion(img, d, v, p, tl, col):
+def esc_ecuacion(img, d, v, p, tl, col, t, i):
     lineas = [str(x) for x in v.get("lineas", [])][:4] or ["?"]
     n = len(lineas)
     for k, l in enumerate(lineas):
-        ini = k / (n + 0.6) * 0.85
-        a = suave((p - ini) / 0.12)
-        if a <= 0:
+        ini = k / (n + 0.4) * 0.8
+        r = c01((p - ini) / 0.14)
+        if r <= 0:
             continue
         ultima = k == n - 1
-        tam = 74 if ultima else 64
-        while tam > 30 and d.textlength(l, font=fuente(tam, True)) > 620:
+        tam = 78 if ultima else 64
+        while tam > 30 and ancho_txt(l, tam, "mono") > 560:
             tam -= 4
-        y = 300 + k * 125
-        x = W // 2 + (1 - a) * 260
-        if ultima and p > ini + 0.08:
-            ancho = d.textlength(l, font=fuente(tam, True)) + 60
-            d.rounded_rectangle((W / 2 - ancho / 2, y - 55, W / 2 + ancho / 2, y + 55), 24, outline=col, width=5, fill=(0, 0, 0))
-        color = col if ultima else (BLANCO if k == n - 2 else (170, 170, 185))
-        texto(d, (x, y), l, fuente(tam, True), color, 3 if ultima else 0)
+        y = 360 + k * 150
+        capa = Image.new("RGBA", (W, 130), (0, 0, 0, 0))
+        dc = ImageDraw.Draw(capa)
+        a = ancho_txt(l, tam, "mono")
+        _barra(dc, W / 2 - a / 2 - 30, 14, W / 2 + a / 2 + 30, 116, col if ultima else NEGRO, BLANCO if ultima else col, 8)
+        txt(dc, (W / 2, 66), l, tam, NEGRO if ultima else BLANCO, "mono")
+        x1 = W / 2 - a / 2 - 30 + (a + 60) * suave(r) + 12
+        recorte = capa.crop((0, 0, int(x1), 130))
+        img.paste(recorte, (0, int(y - 66)), recorte)
 
 
 def _seguro(expr):
@@ -168,92 +295,110 @@ def _calcular(v):
         v["_xy"] = None
 
 
-def esc_grafico(img, d, v, p, tl, col):
+def esc_grafico(img, d, v, p, tl, col, t, i):
     if "_xy" not in v:
         _calcular(v)
     if v["_xy"] is None:
-        return esc_texto_grande(img, d, {"texto": v.get("expr", "?")}, p, tl, col)
+        return esc_texto_grande(img, d, {"texto": v.get("expr", "?")}, p, tl, col, t, i)
     xs, ys, x0, x1, lo, hi = v["_xy"]
-    L, R, T, B = 70, 650, 260, 780
+    L, R, T, B = 80, 650, 300, 860
     tx = lambda x: L + (x - x0) / (x1 - x0) * (R - L)
     ty = lambda y: B - (y - lo) / (hi - lo) * (B - T)
-    for k in range(7):  # grilla
-        d.line((L + k * (R - L) / 6, T, L + k * (R - L) / 6, B), fill=(55, 60, 95), width=1)
-        d.line((L, T + k * (B - T) / 6, R, T + k * (B - T) / 6), fill=(55, 60, 95), width=1)
+    d.rectangle((L - 26, T - 26, R + 26, B + 26), fill=(8, 8, 14), outline=col, width=4)
+    for k in range(1, 6):
+        d.line((L + k * (R - L) / 6, T, L + k * (R - L) / 6, B), fill=(36, 40, 58), width=1)
+        d.line((L, T + k * (B - T) / 6, R, T + k * (B - T) / 6), fill=(36, 40, 58), width=1)
     if x0 < 0 < x1:
-        tiza(d, [(tx(0), T), (tx(0), B)], (200, 200, 215), 3, tl)
+        d.line((tx(0), T, tx(0), B), fill=(160, 160, 175), width=3)
     if lo < 0 < hi:
-        tiza(d, [(L, ty(0)), (R, ty(0))], (200, 200, 215), 3, tl)
+        d.line((L, ty(0), R, ty(0)), fill=(160, 160, 175), width=3)
     n = max(2, int(len(xs) * suave(p / 0.85)))
-    pts = [(tx(xs[i]), min(max(ty(ys[i]), T - 20), B + 20)) for i in range(n) if np.isfinite(ys[i])]
-    # área bajo la curva (para integrales): se rellena con rayitas verticales
+    pts = [(tx(xs[j]), min(max(ty(ys[j]), T - 10), B + 10)) for j in range(n) if np.isfinite(ys[j])]
     if v.get("area") and len(pts) > 1:
         base = min(max(ty(0), T), B) if lo < 0 < hi else B
         for (x, y) in pts[::2]:
-            d.line((x, base, x, y), fill=(40, 120, 90), width=3)
+            d.line((x, base, x, y), fill=tuple(int(c * 0.45) for c in ROSA), width=5)
     if len(pts) > 1:
-        tiza(d, pts, col, 8, tl)
+        linea(d, pts, col, 7)
         x, y = pts[-1]
-        d.ellipse((x - 16, y - 16, x + 16, y + 16), fill=BLANCO, outline=col, width=5)
-    a = pop(tl / 0.4)
-    texto(d, (W // 2, 190), "y = " + str(v.get("expr", "")).replace("**", "^").replace("*", "·"), fuente(max(10, int(54 * min(a, 1.1))), True), BLANCO)
+        d.ellipse((x - 14, y - 14, x + 14, y + 14), fill=BLANCO)
+    e = "y = " + str(v.get("expr", "")).replace("**", "^").replace("*", "·")
+    a = ancho_txt(e, 44, "mono")
+    _barra(d, W / 2 - a / 2 - 22, 196, W / 2 + a / 2 + 22, 262, NEGRO, col, 7)
+    txt(d, (W / 2, 229), e, max(10, int(44 * min(pop(tl / .4), 1.1))), BLANCO, "mono")
 
 
-def esc_numero(img, d, v, p, tl, col):
+def esc_numero(img, d, v, p, tl, col, t, i):
     try:
         a, b = float(v.get("desde", 0)), float(v.get("hasta", 100))
     except (TypeError, ValueError):
         a, b = 0, 100
     x = a + (b - a) * suave(p / 0.8)
     s = f"{int(round(x)):,}".replace(",", ".")
-    tam = 190 if len(s) <= 5 else (150 if len(s) <= 7 else 112)
-    esc = 1 + 0.06 * math.sin(tl * 12) * (1 if p < 0.85 else 0)
-    texto(d, (W // 2, 480), s, fuente(max(10, int(tam * esc))), col, 8)
-    for k, l in enumerate(textwrap.wrap(str(v.get("etiqueta", "")).upper(), 24)[:3]):
-        texto(d, (W // 2, 660 + k * 54), l, fuente(44), BLANCO, 4)
+    tam = 210 if len(s) <= 4 else (160 if len(s) <= 6 else 112)
+    tam = max(10, int(tam * (1 + 0.04 * math.sin(t * 9) * (1 if p < 0.85 else 0))))
+    txt(d, (W / 2 + 9, 559), s, tam, col, "negra", borde=0)
+    txt(d, (W / 2, 550), s, tam, BLANCO, "negra", borde=8, borde_col=NEGRO)
+    for k, l in enumerate(envolver(str(v.get("etiqueta", "")).upper(), 40, 560, "mono")[:3]):
+        a = ancho_txt(l, 40, "mono")
+        _barra(d, W / 2 - a / 2 - 18, 720 + k * 78 - 34, W / 2 + a / 2 + 18, 720 + k * 78 + 34, NEGRO, col, 6)
+        txt(d, (W / 2, 720 + k * 78), l, 40, BLANCO, "mono")
 
 
-def esc_figura(img, d, v, p, tl, col):
+def esc_figura(img, d, v, p, tl, col, t, i):
     forma = str(v.get("forma", "triangulo"))
     et = [str(e) for e in v.get("etiquetas", [])] + ["", "", "", ""]
+    ang = math.sin(t * 0.8) * 0.07
+
+    def rot(pt, c=(W / 2, 560)):
+        x, y = pt[0] - c[0], pt[1] - c[1]
+        return (c[0] + x * math.cos(ang) - y * math.sin(ang), c[1] + x * math.sin(ang) + y * math.cos(ang))
+
+    def chip(xy, s, k):
+        q = pop((p - 0.2 - k * 0.16) / 0.12)
+        if not s or q <= 0:
+            return
+        a = max(70, ancho_txt(s, 38, "mono") + 36) * min(q, 1.1)
+        _barra(d, xy[0] - a / 2, xy[1] - 30, xy[0] + a / 2, xy[1] + 30, ROSA if k == 2 else NEGRO, col, 5)
+        txt(d, xy, s, max(10, int(38 * min(q, 1.1))), BLANCO, "mono")
+
     if forma == "circulo":
-        cx, cy, r = W // 2, 520, 200
+        cx, cy, r = W // 2, 560, 220
         pts = [(cx + r * math.cos(a / 60 * 2 * math.pi - math.pi / 2), cy + r * math.sin(a / 60 * 2 * math.pi - math.pi / 2)) for a in range(61)]
-        tiza(d, _tramo(pts, p / 0.6), col, 8, tl)
+        linea(d, tramo(pts, p / 0.6), col, 8)
         if p > 0.6:
             k = suave((p - 0.6) / 0.2)
-            tiza(d, [(cx, cy), (cx + r * k, cy)], AMARILLO, 7, tl)
+            linea(d, [(cx, cy), (cx + r * k, cy)], BLANCO, 6)
             d.ellipse((cx - 9, cy - 9, cx + 9, cy + 9), fill=BLANCO)
-            texto(d, (cx + r / 2, cy - 38), et[0], fuente(56, True), AMARILLO, 3)
+            chip((cx + r / 2, cy - 54), et[0], 2)
         return
     if forma == "cuadrado":
-        pts = [(180, 300), (540, 300), (540, 660), (180, 660), (180, 300)]
-        pos = [(360, 262), (588, 480), (360, 700), (132, 480)]
+        pts = [rot(q) for q in [(180, 340), (540, 340), (540, 700), (180, 700), (180, 340)]]
+        pos = [rot(q) for q in [(360, 290), (610, 520), (360, 750), (110, 520)]]
     else:
-        pts = [(150, 720), (570, 720), (150, 350), (150, 720)]
-        pos = [(360, 770), (110, 540), (390, 500)]
-    tiza(d, _tramo(pts, p / 0.7), col, 8, tl)
-    if forma != "cuadrado" and p > 0.5:
-        tiza(d, [(150, 690), (180, 690), (180, 720)], BLANCO, 4, tl)
+        pts = [rot(q) for q in [(130, 800), (590, 800), (130, 380), (130, 800)]]
+        pos = [rot(q) for q in [(360, 866), (80, 590), (420, 540)]]
+    linea(d, tramo(pts, p / 0.7), col, 8)
     for k, xy in enumerate(pos):
-        if et[k] and p > 0.2 + k * 0.18:
-            s = pop((p - 0.2 - k * 0.18) / 0.12)
-            texto(d, xy, et[k], fuente(max(10, int(56 * min(s, 1.15))), True), AMARILLO if k == 2 else BLANCO, 3)
+        chip(xy, et[k], k)
 
 
-def esc_lista(img, d, v, p, tl, col):
+def esc_lista(img, d, v, p, tl, col, t, i):
     items = [str(x) for x in v.get("items", [])][:4] or ["?"]
     n = len(items)
     for k, it in enumerate(items):
-        s = pop((p - k / n * 0.8) / 0.15)
-        if s <= 0:
+        q = pop((p - k / n * 0.8) / 0.15)
+        if q <= 0:
             continue
-        y = 290 + k * 135
-        tam = 56
-        while tam > 30 and d.textlength(it, font=fuente(tam, True)) > 520:
-            tam -= 4
-        d.ellipse((60, y - 22, 104, y + 22), fill=ACENTOS[k % 4])
-        d.text((125, y), it, font=fuente(max(10, int(tam * min(s, 1.1))), True), fill=BLANCO, anchor="lm", stroke_width=2, stroke_fill=(10, 10, 20))
+        tam = 42
+        while tam > 24 and ancho_txt(it, tam, "mono") > 480:
+            tam -= 3
+        capa = Image.new("RGBA", (640, 120), (0, 0, 0, 0))
+        dc = ImageDraw.Draw(capa)
+        _barra(dc, 10, 12, 620, 100, NEGRO, col, 8)
+        dc.rectangle((26, 36, 66, 76), fill=col)
+        txt(dc, (92, 56), it, tam, BLANCO, "mono", ancla="l")
+        pegar(img, capa, (W // 2, 380 + k * 150), 0, min(q, 1.06))
 
 
 ESCENAS = {"texto_grande": esc_texto_grande, "ecuacion": esc_ecuacion, "grafico": esc_grafico,
@@ -261,46 +406,62 @@ ESCENAS = {"texto_grande": esc_texto_grande, "ecuacion": esc_ecuacion, "grafico"
 
 
 # ---------- elementos fijos ----------
-def _simbolos(d, t, i):
-    r = random.Random(i * 31 + 5)
-    for k in range(11):
-        x = (r.uniform(0, W) + math.sin(t * 0.7 + k) * 25) % W
-        y = (r.uniform(0, H) - t * r.uniform(12, 30)) % H
-        d.text((x, y), r.choice(SIMBOLOS), font=fuente(r.choice([44, 60, 84]), True), fill=(52, 58, 98), anchor="mm")
+def _reaccion(img, texto, tl, t, lado):
+    """Sticker de reacción (BOOM, ¿QUÉ?...) que entra de golpe y tiembla."""
+    q = pop(tl / 0.22)
+    if not texto or q <= 0:
+        return
+    tam = 54
+    while tam > 22 and ancho_txt(texto, tam) > 300:
+        tam -= 4
+    a = ancho_txt(texto, tam) + 50
+    capa = Image.new("RGBA", (int(a) + 30, 120), (0, 0, 0, 0))
+    dc = ImageDraw.Draw(capa)
+    _barra(dc, 8, 8, int(a) + 8, 96, ACIDO, ROSA, 9)
+    txt(dc, (8 + a / 2, 52), texto, tam, NEGRO)
+    r = random.Random(int(t * 24) + 5)
+    cx = 190 if lado == 0 else W - 190
+    pegar(img, capa, (cx + r.uniform(-4, 4), 200 + r.uniform(-4, 4)), (-7 if lado == 0 else 7) + r.uniform(-3, 3), min(q, 1.12))
 
 
-def _profe(d, t, hablando, mood, col):
-    cx, cy = W // 2, 985 + (math.sin(t * 7) * 5 if hablando else math.sin(t * 2) * 2)
-    d.rounded_rectangle((cx - 150, cy + 90, cx + 150, cy + 300), 60, fill=col)  # hombros
-    d.ellipse((cx - 108, cy - 110, cx + 108, cy + 110), fill=(255, 201, 139), outline=(10, 10, 20), width=6)
-    for dx in (-60, -20, 20, 60):  # pelo parado
-        d.line((cx + dx, cy - 105, cx + dx * 1.3, cy - 150 - abs(dx) * 0.3), fill=(40, 28, 20), width=9)
-    mira = math.sin(t * 1.3) * 6
-    parp = (t % 3.4) < 0.12
-    for s in (-1, 1):
-        ex = cx + s * 46
-        d.ellipse((ex - 34, cy - 50, ex + 34, cy + 16), fill=(255, 255, 255), outline=(10, 10, 20), width=5)
-        if not parp:
-            d.ellipse((ex - 11 + mira, cy - 28, ex + 11 + mira, cy - 4), fill=(10, 10, 20))
-        else:
-            d.line((ex - 30, cy - 17, ex + 30, cy - 17), fill=(10, 10, 20), width=6)
-    # cejas: (altura, inclinación) por ojo
-    altura, incl = {"feliz": (-8, 0), "enojado": (4, 16), "loco": (-14, -10), "asombrado": (-24, 0)}.get(mood, (-8, 0))
-    for s in (-1, 1):
-        ex = cx + s * 46
-        e = incl * (1 if mood != "loco" else s)
-        d.line((ex - 32, cy - 72 + altura - s * e, ex + 32, cy - 72 + altura + s * e), fill=(40, 28, 20), width=10)
-    if hablando:
-        ab = 0.5 + 0.5 * math.sin(t * 38)
-        d.ellipse((cx - 36, cy + 42, cx + 36, cy + 56 + 46 * ab), fill=(120, 20, 40), outline=(10, 10, 20), width=5)
-    else:
-        d.arc((cx - 40, cy + 20, cx + 40, cy + 80), 20, 160, fill=(10, 10, 20), width=6)
+def _hud(img, t, fin, canal, parte, col):
+    d = ImageDraw.Draw(img)
+    d.rectangle((0, 0, W * c01(t / fin), 6), fill=col)
+    if parte:
+        a = ancho_txt(f"PARTE {parte[0]}/{parte[1]}", 28, "mono") + 30
+        d.rectangle((30, 40, 30 + a, 84), fill=BLANCO)
+        txt(d, (45, 62), f"PARTE {parte[0]}/{parte[1]}", 28, NEGRO, "mono", ancla="l")
+    tam = 24
+    while tam > 14 and ancho_txt(canal.upper(), tam, "mono") > 330:
+        tam -= 2
+    txt(d, (W - 34, 62), canal.upper(), tam, BLANCO, "mono", borde=3, ancla="r")
+
+
+def _camara(img, t, pulso):
+    """La cámara nunca está quieta: deriva despacio y late con la voz."""
+    z = 1.06 + 0.02 * math.sin(t * 0.8) + 0.018 * pulso
+    th = math.radians(0.7 * math.sin(t * 0.6))
+    px, py = 9 * math.sin(t * 0.5), 7 * math.cos(t * 0.57)
+    cx, cy = W / 2, H / 2
+    a, b = math.cos(th) / z, -math.sin(th) / z
+    dd, e = math.sin(th) / z, math.cos(th) / z
+    return img.transform((W, H), Image.AFFINE, (a, b, cx + px - a * cx - b * cy, dd, e, cy + py - dd * cx - e * cy), Image.BILINEAR)
+
+
+def _capa_marca(texto):
+    """Marca de agua chica y translúcida, arriba a la derecha."""
+    capa = Image.new("RGBA", (360, 40), (0, 0, 0, 0))
+    txt(ImageDraw.Draw(capa), (350, 20), texto, 24, BLANCO, "mono", ancla="r")
+    capa.putalpha(capa.split()[3].point(lambda a: int(a * 0.45)))
+    return capa
 
 
 class Animador:
-    def __init__(self, escenas, inicios, fin, palabras, nombre_canal):
-        self.escenas, self.inicios, self.fin, self.palabras, self.canal = escenas, inicios, fin, palabras, nombre_canal
-        self.fondos = {}
+    def __init__(self, escenas, inicios, fin, palabras, nombre_canal, parte=None, marca=None):
+        self.escenas, self.inicios, self.fin, self.palabras = escenas, inicios, fin, palabras
+        self.canal, self.parte = nombre_canal, parte
+        self.starts = sorted(w["t"] for w in palabras)
+        self.marca = _capa_marca(marca) if marca else None
 
     def _idx(self, t):
         i = 0
@@ -316,18 +477,25 @@ class Animador:
         fin = self.inicios[i + 1] if i + 1 < len(self.inicios) else self.fin
         p, tl = c01((t - ini) / max(0.1, fin - ini)), t - ini
         col = ACENTOS[i % 4]
-        if i not in self.fondos:
-            self.fondos = {i: _fondo(i)}
-        img = self.fondos[i].copy()
+        k_ = bisect.bisect_right(self.starts, t) - 1
+        pulso = math.exp(-(t - self.starts[k_]) * 9) if k_ >= 0 else 0.0
+
+        img = fondo(t * 0.6, i)
         d = ImageDraw.Draw(img)
-        _simbolos(d, t, i)
-        random.seed(int(t * 30))
+        random.seed(int(t * 24))
         vis = esc.get("visual", {})
-        ESCENAS.get(vis.get("tipo"), esc_texto_grande)(img, d, vis, p, tl, col)
-        hablando = any(w["t"] <= t <= w["fin"] + 0.05 for w in self.palabras)
-        _profe(d, t, hablando, esc.get("mood", "feliz"), col)
-        d.rectangle((0, 0, W * c01(t / self.fin), 10), fill=col)
-        texto(d, (W // 2, 70), self.canal.upper(), fuente(34), (200, 205, 230))
-        if tl < 0.18:  # flash entre escenas
-            img = Image.blend(img, Image.new("RGB", (W, H), (255, 255, 255)), (1 - tl / 0.18) * 0.55)
+        ESCENAS.get(vis.get("tipo"), esc_texto_grande)(img, d, vis, p, tl, col, t, i)
+        _reaccion(img, esc.get("reaccion"), tl, t, i % 2)
+        img = _camara(img, t, pulso)
+        _hud(img, t, self.fin, self.canal, self.parte, col)
+        # glitch: fuerte en el hook, corto en cada corte, un poquito con cada palabra
+        glitch = 0.5 * math.exp(-tl * 12) + 0.12 * pulso + (0.9 * math.exp(-tl * 4) if i == 0 else 0.0)
+        img = post(img, t, glitch, i)
+        if i == 0 and tl < 0.22:  # el video arranca como señal que se sintoniza
+            ruido = Image.fromarray((np.random.default_rng(int(t * 60)).random((H // 4, W // 4)) * 255).astype("uint8")).resize((W, H)).convert("RGB")
+            img = Image.blend(ruido, img, tl / 0.22)
+        elif tl < 0.05:
+            img = Image.blend(img, Image.new("RGB", (W, H), BLANCO), 0.35)
+        if self.marca is not None:
+            img.paste(self.marca, (W - 372, 104), self.marca)
         return img
