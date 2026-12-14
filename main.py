@@ -3,6 +3,7 @@
   python main.py login     -> iniciás sesión en TikTok a mano, una sola vez
   python main.py correr    -> modo automático (ritmo orgánico, aprende de las métricas)
   python main.py reporte   -> qué formatos, fondos y voces rinden más
+  python main.py biblioteca [todos] -> renderiza videos escritos a mano (cursos) a la cola
   python main.py exportar  -> vuelca las métricas anónimas a docs/datos.json (para los gráficos)
   python main.py subir     -> publica YA el video más viejo de la cola
 """
@@ -15,7 +16,15 @@ import traceback
 from granja import cerebro, config, guion_mate, render
 
 
+_turno_biblioteca = [False]
+
+
 def producir_uno():
+    """Alterna: un video de la biblioteca (escritos a mano) y uno generado con Groq, así salen intercalados."""
+    from granja import biblioteca
+    _turno_biblioteca[0] = not _turno_biblioteca[0]
+    if _turno_biblioteca[0] and biblioteca.pendientes():
+        return biblioteca.siguiente()
     g = guion_mate.generar()
     ruta = render.renderizar(g)
     print(f"[ok] {g['tema']}: {g['titulo']} -> {ruta.name}")
@@ -150,7 +159,17 @@ def empezar():
 
 if __name__ == "__main__":
     orden = sys.argv[1] if len(sys.argv) > 1 else ""
-    if orden == "exportar":
+    if orden == "preparar3d":
+        from granja import mundo3d
+        mundo3d.preparar()
+        print("three.js listo en assets/vendor/")
+    elif orden == "biblioteca":
+        from granja import biblioteca
+        for _ in range(len(biblioteca.LISTA) if "todos" in sys.argv[2:] else 1):
+            if biblioteca.siguiente() is None:
+                print("la biblioteca ya está completa")
+                break
+    elif orden == "exportar":
         cerebro.exportar()
     elif orden == "probar":
         while True:

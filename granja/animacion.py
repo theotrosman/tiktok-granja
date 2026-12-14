@@ -945,79 +945,26 @@ def _cartel(d, x, y, s, texto):
 
 
 def esc_pueblo3d(img, d, v, p, tl, col, t, i):
-    cielo = str(v.get("cielo", "dia"))
-    img.paste(Image.fromarray(_cielo_p(cielo)), (0, 0))
-    if cielo == "noche":
-        r = random.Random(3)
-        for _ in range(40):
-            xx, yy = r.randint(0, W), r.randint(40, 420)
-            d.rectangle((xx, yy, xx + 3, yy + 3), fill=BLANCO)
-    hor = 520
-    # suelo y camino
-    d.rectangle((0, hor, W, H), fill=(88, 160, 66) if cielo != "rojo" else (110, 90, 50))
-    d.polygon([(330, hor), (390, hor), (1000, H), (-280, H)], fill=(205, 178, 120) if cielo != "rojo" else (150, 110, 70))
-    for k in range(1, 7):  # franjas de pasto para dar profundidad
-        yy = hor + (k ** 2) * 14
-        d.line((0, yy, W, yy), fill=(70, 140, 52) if cielo != "rojo" else (95, 75, 40), width=2)
-    # casas a los costados (frontales, con perspectiva por tamaño)
-    for lado, n_ in ((-1, 3), (1, 3)):
-        for k in range(n_):
-            s = 1.0 - k * 0.27
-            xx = W / 2 + lado * (210 + k * 70 * 0.8) * (1.15 if k == 0 else 1)
-            yb = hor + 130 * s + 20
-            an, al = 170 * s, 130 * s
-            d.rectangle((xx - an / 2, yb - al, xx + an / 2, yb), fill=(222, 205, 170) if k % 2 else (200, 150, 120), outline=(40, 30, 20), width=3)
-            d.polygon([(xx - an / 2 - 10 * s, yb - al), (xx + an / 2 + 10 * s, yb - al), (xx, yb - al - 80 * s)], fill=(180, 55, 55), outline=(40, 30, 20))
-            d.rectangle((xx - 18 * s, yb - 60 * s, xx + 18 * s, yb), fill=(90, 58, 34))
-            d.rectangle((xx + 30 * s, yb - 100 * s, xx + 62 * s, yb - 66 * s), fill=(255, 226, 130), outline=(40, 30, 20))
-    # personajes
-    n = int(max(1, min(5, _num(v.get("personajes"), 3))))
-    accion = str(v.get("accion", "saluda"))
-    puestos = [(W / 2, 1010, 1.3)] + [(W / 2 + (-1) ** k * (110 + 85 * (k // 2)), 840 - 30 * (k // 2), 0.95) for k in range(n - 1)]
-    for k in reversed(range(n)):
-        x0, y0, s = puestos[k]
-        prin = k == 0
-        acc = accion if prin else ("asusta" if accion in ("explota", "cae", "asusta") else ("baila" if accion in ("baila", "rie") else "saluda" if k % 2 else "parado"))
-        capa, (ax, ay) = _roblox(COLORES_P[k % 6], (50, 60, 130) if k % 2 else (70, 70, 80), acc, t + k * .7, p)
-        dy = 0.0
-        ang = 0.0
-        esc_ = s * (1 + 0.04 * math.sin(t * 3 + k))
-        if accion == "salta" and prin:
-            dy = -abs(math.sin(t * 5)) * 150
-        elif accion == "cae" and prin:
-            ang = -85 * suave(p / 0.5)
-        elif accion == "corre" and prin:
-            x0 = W / 2 + math.sin(t * 2.2) * 200
-        elif accion == "explota" and prin:
-            if p > 0.5:
-                continue
-            esc_ *= 1 + 0.4 * c01((p - .35) / .15)
-        if k and acc == "asusta":
-            dy = -abs(math.sin(t * 9 + k)) * 24
-        if accion == "baila" or (accion == "rie" and prin):
-            ang = math.sin(t * 7 + k) * 7
-        cap = capa.rotate(ang, resample=Image.BICUBIC, center=(ax, ay)) if ang else capa
-        cap = cap.resize((int(cap.width * esc_), int(cap.height * esc_)), Image.BILINEAR)
-        img.paste(cap, (int(x0 - ax * esc_), int(y0 + dy - ay * esc_)), cap)
-        d.ellipse((x0 - 55 * s, y0 - 10 * s, x0 + 55 * s, y0 + 12 * s), outline=None, fill=(50, 110, 40) if cielo != "rojo" else (80, 60, 30)) if False else None
-    if accion == "explota" and p > 0.45:
-        q = c01((p - 0.45) / 0.5)
-        r = random.Random(9)
-        for _ in range(26):
-            ang_ = r.uniform(0, 6.283)
-            dist = (60 + r.uniform(0, 260)) * suave(q)
-            rad = max(2, 22 * (1 - q))
-            xx, yy = W / 2 + math.cos(ang_) * dist, 820 + math.sin(ang_) * dist * .8
-            d.ellipse((xx - rad, yy - rad, xx + rad, yy + rad), fill=r.choice([(255, 210, 60), (255, 120, 30), BLANCO]))
-        if q < .25:
-            img.paste(Image.new("RGB", (W, H), BLANCO), (0, 0), Image.new("L", (W, H), int(160 * (1 - q * 4))))
-    if v.get("cartel"):
-        _cartel(d, 190, 640, 1.0 * pop(tl / 0.3), str(v["cartel"])[:42])
+    """Escena en 3D real (granja/mundo3d.py): cámara en movimiento, personajes articulados, balanza que se inclina."""
+    from . import mundo3d
+    r, etiquetas = mundo3d.render3d(v, t, p, tl)
+    img.paste(r, (0, 0))
+    for x, y, texto, tam, c in etiquetas:
+        tam = min(tam, 44)
+        if len(texto) > 9 and " " in texto:  # cartel: parte en dos renglones
+            pal = texto.split()
+            mitad = len(pal) // 2 or 1
+            lineas = [" ".join(pal[:mitad]), " ".join(pal[mitad:])]
+            tam = min(tam, 34)
+        else:
+            lineas = [texto]
+        for j, l in enumerate(lineas):
+            txt(d, (min(max(x, 120), W - 120), y + (j - (len(lineas) - 1) / 2) * tam * 1.15), l, tam, c, "negra", borde=0)
     if v.get("texto"):
         q = pop((tl - 0.3) / 0.25)
         s_ = str(v["texto"])[:12]
-        txt(d, (W / 2 + 5, 565), s_, max(10, int(110 * min(q, 1.1))), NEGRO, "negra", borde=0)
-        txt(d, (W / 2, 556), s_, max(10, int(110 * min(q, 1.1))), BLANCO, "negra", borde=9, borde_col=NEGRO)
+        txt(d, (W / 2 + 5, 465), s_, max(10, int(110 * min(q, 1.1))), NEGRO, "negra", borde=0)
+        txt(d, (W / 2, 456), s_, max(10, int(110 * min(q, 1.1))), BLANCO, "negra", borde=9, borde_col=NEGRO)
 
 
 ESCENAS = {"texto_grande": esc_texto_grande, "ecuacion": esc_ecuacion, "grafico": esc_grafico,
@@ -1112,7 +1059,6 @@ class Animador:
             ESCENAS.get(vis.get("tipo"), esc_texto_grande)(img, d, vis, p, tl, col, t, i)
         except Exception:  # un visual mal armado nunca rompe el video
             esc_texto_grande(img, d, {"texto": " ".join(str(x) for x in vis.values() if isinstance(x, str))[:40] or "?"}, p, tl, col, t, i)
-        _reaccion(img, esc.get("reaccion"), tl, t, i % 2)
         img = _camara(img, t, pulso)
         _hud(img, t, self.fin, self.canal, self.parte, col)
         # glitch: fuerte en el hook, corto en cada corte, un poquito con cada palabra

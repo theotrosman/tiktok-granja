@@ -1,7 +1,7 @@
 # tiktok-granja
 
 **Granja de contenido para TikTok que escribe, anima, narra, publica y aprende sola.**
-Un LLM escribe guiones de videos educativos; un motor de animación propio (Pillow + numpy, sin servicios externos) dibuja cada escena; `edge-tts` pone la voz; Playwright sube el video desde el navegador (sin la API de TikTok); y un "cerebro" mide los resultados reales y decide qué formatos, fondos, voces y temas repetir.
+Un LLM escribe guiones de videos educativos; un motor de animación propio (Pillow + numpy para las escenas 2D, y three.js corriendo en un Chromium sin ventana para el pueblo 3D) dibuja cada escena; `edge-tts` pone la voz; Playwright sube el video desde el navegador (sin la API de TikTok); y un "cerebro" mide los resultados reales y decide qué formatos, fondos, voces y temas repetir.
 
 ![estadisticas](https://github.com/theotrosman/tiktok-granja/actions/workflows/estadisticas.yml/badge.svg)
 ![python](https://img.shields.io/badge/python-3.9%2B-blue)
@@ -29,7 +29,7 @@ flowchart LR
 | Etapa | Cómo funciona |
 |---|---|
 | **Guiones** | Groq (`openai/gpt-oss-120b`) arma un *curso* de 3 a 5 partes por tema y un guion por parte. Cada video usa un **formato de hook** distinto (ver plantillas). |
-| **Animación** | Motor propio en `granja/animacion.py`: 20 tipos de escena que *ilustran el tema* (derivada como recta tangente en movimiento, integral como rectángulos de Riemann, dados simulados, pueblo 3D de bloques...). Cámara siempre en movimiento, glitch corto en los cortes, subtítulos palabra por palabra. |
+| **Animación** | Motor propio en `granja/animacion.py` (escenas 2D) y `granja/web3d/mundo.html` (mundo 3D con three.js: luces, sombras, personajes de bloques articulados, monstruo, balanza, pueblo con molino, nubes y vecinos que caminan). 18 tipos de escena que *ilustran el tema* (derivada como recta tangente en movimiento, integral como rectángulos de Riemann, dados simulados, pueblo 3D de bloques...). Cámara siempre en movimiento, glitch corto en los cortes, subtítulos palabra por palabra. |
 | **Voz y sonido** | `edge-tts` (gratis, varias voces), efectos de sonido que vos ponés en `assets/sfx/`, y un sonido en tendencia agregado a bajo volumen en el editor de TikTok. |
 | **Fondo** | Clips propios en `assets/fondos/` (gameplay, parkour, lo que quieras). Sin clips usa fondos generados con fórmulas. |
 | **Publicación** | Playwright sobre TikTok Studio con tu sesión (iniciás sesión vos una vez; la contraseña nunca pasa por el código). Activa la etiqueta de *contenido generado por IA*. |
@@ -102,9 +102,13 @@ El humor, la estructura de enseñanza, las reglas de enganche (bucle abierto, de
 
 ---
 
+## Biblioteca de cursos escritos a mano
+
+`granja/biblioteca.py` trae cursos completos con humor ácido (derivadas e integrales en 4 partes cada uno: intuición, por definición, por tabla y trucos; más límites, ecuaciones, Pitágoras y probabilidad). La granja alterna un video de la biblioteca con uno generado por Groq, así salen intercalados. `python main.py biblioteca [todos]` los renderiza a la cola. Un guion puede pedir un efecto de sonido puntual (`sfx="huss"`, `sfx_fin="huss"` al terminar la frase); además hay remates automáticos: vine boom en las explosiones, bruh en los errores comunes, scratch cuando aparece el monstruo.
+
 ## Empezar
 
-Requisitos: Python 3.9+, una cuenta de TikTok y una clave gratis de [Groq](https://console.groq.com/keys). `ffmpeg` viene incluido vía `imageio-ffmpeg`. Probado en macOS (las fuentes del motor de animación se buscan en `/System/Library/Fonts`; en Linux cae a DejaVu).
+El 3D usa three.js, que se baja una vez con `python main.py preparar3d` (a `assets/vendor/`, ignorado por git). Requisitos: Python 3.9+, una cuenta de TikTok y una clave gratis de [Groq](https://console.groq.com/keys). `ffmpeg` viene incluido vía `imageio-ffmpeg`. Probado en macOS (las fuentes del motor de animación se buscan en `/System/Library/Fonts`; en Linux cae a DejaVu).
 
 ```bash
 git clone https://github.com/theotrosman/tiktok-granja.git && cd tiktok-granja
@@ -165,6 +169,8 @@ Para que alcance todo el día: el prompt de sistema es idéntico en cada llamada
 ```
 main.py                 comandos: empezar, login, probar, correr, subir, reporte, exportar
 granja/
+  biblioteca.py         cursos escritos a mano que se mezclan con los generados
+  mundo3d.py  web3d/    mundo 3D (three.js en Chromium sin ventana)
   guion_mate.py         temas, formatos, prompts y generación del guion
   cerebro.py            métricas, bandido bayesiano, lecciones, crítico, exportar
   animacion.py          motor de animación (escenas, fondos, cámara)

@@ -12,7 +12,7 @@ from . import config
 
 SFX = config.RAIZ / "assets" / "sfx"
 EXT = {".wav", ".mp3", ".ogg", ".m4a"}
-MAX_GAGS, SEPARACION = 4, 6.0  # sin pasarse: pocos efectos y bien espaciados
+MAX_GAGS, SEPARACION = 7, 3.2  # sin pasarse: pocos efectos y bien espaciados
 
 
 def _archivos():
@@ -27,11 +27,33 @@ def plan(escenas, inicios, dur):
         return []
     hooks = [p for p in todos if p.name.lower().startswith("hook_")]
     cortes = [p for p in todos if p.name.lower().startswith("corte_")]
-    gags = [p for p in todos if p not in hooks and p not in cortes]
+    gags = [p for p in todos if p not in hooks and p not in cortes and p.stem.lower() != "huss"]
     eventos, ultimo = [], -99.0
+    por_nombre = {p.stem.lower(): p for p in todos}
+    for i, e in enumerate(escenas):  # efecto pedido por el guion para una escena puntual ("sfx": "huss")
+        if e.get("sfx") and str(e["sfx"]).lower() in por_nombre:
+            eventos.append((inicios[i] + 0.1, por_nombre[str(e["sfx"]).lower()], 0.75))
+        if e.get("sfx_fin") and str(e["sfx_fin"]).lower() in por_nombre and i + 1 < len(inicios):  # justo cuando termina la frase
+            eventos.append((inicios[i + 1] - 0.15, por_nombre[str(e["sfx_fin"]).lower()], 0.7))
     if hooks:
         eventos.append((0.05, random.choice(hooks), 0.55))
-    candidatas = [i for i, e in enumerate(escenas) if e.get("reaccion") and i > 0]
+    # remates automáticos según lo que pasa en pantalla
+    for i, e in enumerate(escenas):
+        v = e.get("visual", {})
+        fin = inicios[i + 1] if i + 1 < len(inicios) else dur
+        dur_e = fin - inicios[i]
+        acc = [str(v.get("accion", ""))] + [str(pe.get("accion", "")) for pe in (v.get("personajes") if isinstance(v.get("personajes"), list) else []) if isinstance(pe, dict)]
+        mon = v.get("monstruo")
+        if "explota" in acc or (isinstance(mon, dict) and mon.get("explota")):
+            for nombre in ("hook_vineboom", "vineboom"):
+                if nombre in por_nombre:
+                    eventos.append((inicios[i] + dur_e * 0.55, por_nombre[nombre], 0.8))
+                    break
+        elif v.get("tipo") == "personas" and "bruh" in por_nombre:
+            eventos.append((inicios[i] + dur_e * 0.6, por_nombre["bruh"], 0.6))
+        elif isinstance(mon, dict) and "scratch" in por_nombre and i > 0:
+            eventos.append((inicios[i] + 0.1, por_nombre["scratch"], 0.55))
+    candidatas = [i for i in range(1, len(escenas)) if all(abs(inicios[i] - ev[0]) > 2.0 for ev in eventos)]
     random.shuffle(candidatas)
     elegidas = []
     for i in candidatas:  # remates: pocos y separados
