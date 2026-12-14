@@ -590,6 +590,31 @@ from .trucos import LISTA as _TRUCOS  # noqa: E402  (cursos de trucos para memor
 LISTA += _TRUCOS
 from .dilemas import LISTA as _DILEMAS  # noqa: E402  (dilemas con trampa, ver granja/dilemas.py)
 LISTA += _DILEMAS
+from .picantes import LISTA as _PICANTES  # noqa: E402  (historias de reddit picantes que giran a matemática)
+LISTA += _PICANTES
+
+PORTADAS = {  # el gancho de la portada de los guiones escritos a mano (ver granja/portadas.py): *lo resaltado*
+    "trucos para integrar-1": "LA FÓRMULA DE PARTES *EN UNA FRASE*",
+    "trucos para integrar-2": "CÓMO ELEGIR LA U *SIN PENSAR*",
+    "trucos para integrar-3": "TRES PARTES EN *DIEZ SEGUNDOS*",
+    "trucos para derivar-1": "DERIVÁ SENO Y COSENO *SIN PENSAR*",
+    "trucos para derivar-2": "LA REGLA DEL COCIENTE *EN 5 SEGUNDOS*",
+    "trucos para derivar-3": "LA REGLA DEL PRODUCTO *POR TURNOS*",
+    "trucos de límites-1": "LÍMITES AL INFINITO *SIN CUENTAS*",
+    "trucos de límites-2": "EL ERROR QUE TODOS HACEN CON *L'HÔPITAL*",
+    "trucos de álgebra lineal-1": "DETERMINANTE 3X3 *EN 20 SEGUNDOS*",
+    "trucos de trigonometría-1": "LOS SENOS NOTABLES *SIN CALCULADORA*",
+    "exponenciales: el peso que se duplica-1": "¿UN MILLÓN O UN PESO QUE *SE DUPLICA?*",
+    "series: el botón que paga la mitad-1": "¿LO TOCARÍAS *INFINITAS VECES?*",
+    "esperanza: el botón del millón-1": "UN MILLÓN POR TOQUE. *1 EN 6 PERDÉS TODO*",
+    "logaritmos: el papel hasta la Luna-1": "DOBLÁ UN PAPEL *HASTA LA LUNA*",
+    "el número e: el banco del 100%-1": "EL BANCO QUE PAGA *100%*",
+    "optimización: el terreno del intendente-1": "100 METROS DE ALAMBRE: *¿QUÉ FORMA?*",
+    "probabilidad: la apuesta del cumpleaños-1": "23 PERSONAS. *¿APOSTÁS?*",
+}
+for _g in LISTA:
+    if _g["id"] in PORTADAS:
+        _g["portada"] = PORTADAS[_g["id"]]
 
 
 def _hechos():
@@ -613,7 +638,10 @@ def siguiente():
     quiero = nivel_que_toca()  # mezcla: 2 de facu por cada 1 de secundario
     siguientes = [g for g in siguientes if nivel(g["tema"]) == quiero] or siguientes
     trucos = [g for g in siguientes if g["tema"].startswith("trucos")]
-    if trucos and random.random() < 0.6:  # los trucos para memorizar van primero: es lo que la gente se lleva al parcial
+    picantes = [g for g in p if g.get("formato") == "reddit_picante"]
+    if picantes and random.random() < 0.6:  # las historias picantes primero: el formato estrella del canal
+        siguientes = picantes
+    elif trucos and random.random() < 0.6:  # los trucos para memorizar: es lo que la gente se lleva al parcial
         siguientes = trucos
     g = dict(red.elegir(siguientes, lambda x: red.rasgos(x["escenas"], extra={"formato": "biblioteca", "origen": "biblioteca"})) or p[0])
     g["fondo"] = "clip" if render.clips_de_fondo() else "formulas"

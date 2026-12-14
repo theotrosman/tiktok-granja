@@ -322,11 +322,23 @@ def esc_grafico(img, d, v, p, tl, col, t, i):
         base = min(max(ty(0), T), B) if lo < 0 < hi else B
         for (x, y) in pts[::2]:
             d.line((x, base, x, y), fill=tuple(int(c * 0.45) for c in ROSA), width=5)
+    # los saltos y las asíntotas no se unen con una raya: la curva se corta donde la función pega un salto
+    tramos = [[]]
+    for q in pts:
+        if tramos[-1] and abs(q[1] - tramos[-1][-1][1]) > 0.4 * (B - T):
+            tramos.append([])
+        tramos[-1].append(q)
+    for k, tramo in enumerate(tramos):
+        if len(tramo) > 1:
+            linea(d, tramo, col, 7)
+        if len(tramos) > 1 and tramo:  # bolitas abiertas en los bordes del salto (ahí la función no llega)
+            for x, y in ([tramo[-1]] if k < len(tramos) - 1 else []) + ([tramo[0]] if k > 0 else []):
+                if T < y < B:
+                    d.ellipse((x - 11, y - 11, x + 11, y + 11), fill=(8, 8, 14), outline=col, width=5)
     if len(pts) > 1:
-        linea(d, pts, col, 7)
         x, y = pts[-1]
         d.ellipse((x - 14, y - 14, x + 14, y + 14), fill=BLANCO)
-    e = "y = " + str(v.get("expr", "")).replace("**", "^").replace("*", "·")
+    e = str(v.get("muestra") or "y = " + str(v.get("expr", "")).replace("**", "^").replace("*", "·"))
     a = ancho_txt(e, 38, "mono")
     _barra(d, W / 2 - a / 2 - 22, 196, W / 2 + a / 2 + 22, 262, NEGRO, col, 7)
     txt(d, (W / 2, 229), e, max(10, int(38 * min(pop(tl / .4), 1.1))), BLANCO, "mono")

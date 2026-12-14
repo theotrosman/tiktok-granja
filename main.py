@@ -9,6 +9,7 @@
   python main.py estado    -> resumen: cola, próxima publicación, últimos subidos y qué necesita atención
 """
 import json
+import random
 import shutil
 import sys
 import threading
@@ -29,7 +30,16 @@ def producir_uno(solo_groq=False):
     _turno_biblioteca[0] = not _turno_biblioteca[0]
     if _turno_biblioteca[0] and not solo_groq and biblioteca.pendientes():
         return biblioteca.siguiente()
-    g = guion_mate.generar()
+    from granja import picantes
+    g = None
+    if render.clips_de_fondo() and random.random() < picantes.PROBABILIDAD:  # la historia picante: el formato estrella
+        try:
+            g = picantes.generar()
+        except guion_mate.LimiteDiario:
+            raise
+        except Exception as ex:  # noqa: BLE001  (si falla, sale un video común)
+            print(f"[picante] no salió: {str(ex)[:120]}")
+    g = g or guion_mate.generar()
     ruta = render.renderizar(g)
     print(f"[ok] {g['tema']}: {g['titulo']} -> {ruta.name}")
     return ruta

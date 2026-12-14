@@ -280,7 +280,7 @@ def asignar_elenco(escenas):
 
 def portada(g):
     """Título corto para los primeros segundos: la parte después de ':' del título (la historia), o el título entero."""
-    t = str(g.get("portada") or g.get("titulo") or "").strip()
+    t = str(g.get("portada") or g.get("titulo") or "").replace("*", "").strip()
     t = t.split(":", 1)[1].strip() if ":" in t else t
     return t[:48] or None
 
@@ -402,7 +402,12 @@ def _renderizar(g, w, id_, salida_dir):
             lector.cerrar()
     if proc.returncode:
         raise RuntimeError((w / "ffmpeg.log").read_text()[-1500:])
-    destino.with_suffix(".json").write_text(json.dumps(
-        {k: g.get(k) for k in ("titulo", "descripcion", "hashtags", "parte", "formato", "fondo", "voz", "tema", "hook", "rasgos", "es_truco", "prioridad")}, ensure_ascii=False))
+    meta = {k: g.get(k) for k in ("titulo", "descripcion", "hashtags", "parte", "formato", "fondo", "voz", "tema", "hook", "rasgos", "es_truco", "prioridad", "portada")}
+    try:  # portada diseñada en los 2 primeros cuadros (la que TikTok muestra en el perfil)
+        from . import portadas
+        meta["con_portada"] = portadas.poner(parcial, meta)
+    except Exception as ex:  # noqa: BLE001  (sin portada el video igual sirve)
+        print(f"[portada] no se pudo: {str(ex)[:120]}")
+    destino.with_suffix(".json").write_text(json.dumps(meta, ensure_ascii=False))
     shutil.move(str(parcial), str(destino))  # el mp4 aparece en la cola al final: nunca hay videos a medias
     return destino
