@@ -20,6 +20,19 @@ def producir_uno():
     return ruta
 
 
+def _limpiar_restos():
+    """Al arrancar: borra videos sin su .json y carpetas de trabajo de renders que se cortaron."""
+    for v in config.COLA.glob("*.mp4"):
+        if not v.with_suffix(".json").exists():
+            v.unlink(missing_ok=True)
+    if config.TRABAJO.exists():
+        for d in config.TRABAJO.iterdir():
+            if d.is_dir():
+                for f in d.iterdir():
+                    f.unlink(missing_ok=True)
+                d.rmdir()
+
+
 def _productor():
     """Mantiene COLCHON videos listos para que la publicación nunca espere al render."""
     while True:
@@ -37,6 +50,7 @@ def _productor():
 def correr():
     from granja import ritmo, tiktok_web
 
+    _limpiar_restos()
     threading.Thread(target=_productor, daemon=True).start()
     while True:
         turno = ritmo.proximo_turno()
@@ -117,5 +131,14 @@ if __name__ == "__main__":
         tiktok_web.login()
     elif orden == "correr":
         correr()
+    elif orden == "subir":  # sube YA el video más viejo de la cola (sin esperar el turno) y cuenta como publicación
+        from granja import ritmo, tiktok_web
+        v = sorted(config.COLA.glob("*.mp4"), key=lambda p: p.stat().st_mtime)[0]
+        m = json.loads(v.with_suffix(".json").read_text())
+        tiktok_web.subir(v, m)
+        ritmo.registrar()
+        v.unlink(missing_ok=True)
+        v.with_suffix(".json").unlink(missing_ok=True)
+        print(f"[subido] {m['titulo']}")
     else:
         print(__doc__)

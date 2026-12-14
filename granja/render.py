@@ -2,6 +2,7 @@
 import json
 import random
 import re
+import shutil
 import subprocess
 import uuid
 from pathlib import Path
@@ -128,6 +129,7 @@ def renderizar(g, salida_dir=None, musica_vol=0.12):
     an = Animador(escenas, inicios, dur, palabras, config.NOMBRE_CANAL, g.get("parte"), config.MARCA, fondo, lector)
 
     destino = (salida_dir or config.COLA) / f"{id_}.mp4"
+    parcial = w / "salida.mp4"  # se arma en la carpeta de trabajo y recién completo pasa a la cola
     eventos = sfx.plan(escenas, inicios, dur)
     audio = "[1:a]volume=1.0[a]"
     if eventos:
@@ -146,7 +148,7 @@ def renderizar(g, salida_dir=None, musica_vol=0.12):
            "-i", "voz.mp3", *[x for e in eventos for x in ("-i", str(e[1]))],
            "-filter_complex", filtro, "-map", "[v]", "-map", "[a]", "-t", f"{dur:.2f}",
            "-c:v", "libx264", "-preset", "veryfast", "-crf", "26", "-maxrate", "4M", "-bufsize", "8M", "-pix_fmt", "yuv420p",
-           "-c:a", "aac", "-b:a", "160k", "-movflags", "+faststart", str(destino)]
+           "-c:a", "aac", "-b:a", "160k", "-movflags", "+faststart", "salida.mp4"]
     with open(w / "ffmpeg.log", "w") as log:
         proc = subprocess.Popen(cmd, cwd=w, stdin=subprocess.PIPE, stderr=log)
         try:
@@ -162,6 +164,7 @@ def renderizar(g, salida_dir=None, musica_vol=0.12):
         raise RuntimeError((w / "ffmpeg.log").read_text()[-1500:])
     destino.with_suffix(".json").write_text(json.dumps(
         {k: g.get(k) for k in ("titulo", "descripcion", "hashtags", "parte")}, ensure_ascii=False))
+    shutil.move(str(parcial), str(destino))  # el mp4 aparece en la cola al final: nunca hay videos a medias
     for f in w.iterdir():
         f.unlink()
     w.rmdir()
