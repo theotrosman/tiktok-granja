@@ -175,8 +175,11 @@ def subir(video: Path, meta: dict) -> bool:
             if ahora.count():
                 ahora.first.click()
             ok = _confirmado(page, url0)
-            if not ok:
-                page.screenshot(path=str(config.RAIZ / "out" / "error_subida.png"))
+            captura = config.RAIZ / "out" / "error_subida.png"
+            if ok:
+                captura.unlink(missing_ok=True)  # la captura de un error viejo ya no aplica
+            else:
+                page.screenshot(path=str(captura))
             return ok
         except Exception:
             page.screenshot(path=str(config.RAIZ / "out" / "error_subida.png"))

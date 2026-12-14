@@ -13,7 +13,7 @@ from . import config, render
 from .guion_mate import descripcion
 
 ESTADO = config.ESTADO / "biblioteca.json"
-CIELOS = ("dia", "noche", "rojo")
+CIELOS = ("dia", "noche", "rojo", "lluvia", "nieve")
 
 
 def e(narracion, visual, **extra):

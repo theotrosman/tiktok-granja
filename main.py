@@ -6,6 +6,7 @@
   python main.py biblioteca [todos] -> renderiza videos escritos a mano (cursos) a la cola
   python main.py exportar  -> vuelca las métricas anónimas a docs/datos.json (para los gráficos)
   python main.py subir     -> publica YA el video más viejo de la cola
+  python main.py estado    -> resumen: cola, próxima publicación, últimos subidos y qué necesita atención
 """
 import json
 import shutil
@@ -15,16 +16,18 @@ import time
 import traceback
 
 from granja import cerebro, config, guion_mate, render
+from granja.aviso import avisar
+from granja.estado import guardar, leer
 
 
 _turno_biblioteca = [False]
 
 
-def producir_uno():
+def producir_uno(solo_groq=False):
     """Alterna: un video de la biblioteca (escritos a mano) y uno generado con Groq, así salen intercalados."""
     from granja import biblioteca
     _turno_biblioteca[0] = not _turno_biblioteca[0]
-    if _turno_biblioteca[0] and biblioteca.pendientes():
+    if _turno_biblioteca[0] and not solo_groq and biblioteca.pendientes():
         return biblioteca.siguiente()
     g = guion_mate.generar()
     ruta = render.renderizar(g)
@@ -46,6 +49,9 @@ def _limpiar_restos():
 avisado = [False]
 
 
+fallos = [0]
+
+
 def _productor():
     """Mantiene COLCHON videos listos para que la publicación nunca espere al render."""
     while True:
@@ -56,15 +62,20 @@ def _productor():
                 continue
             if len(list(config.COLA.glob("*.mp4"))) < config.COLCHON:
                 producir_uno()
+                fallos[0] = 0
                 continue
         except guion_mate.LimiteDiario as e:
             print(f"[groq] límite diario de Groq alcanzado: la granja se reactiva sola en {e.espera // 60} min")
             time.sleep(e.espera)
             continue
-        except Exception:
+        except Exception as e:
             traceback.print_exc()
+            fallos[0] += 1
+            if fallos[0] >= 3:
+                avisar("productor", f"No puedo generar videos (3 fallos seguidos): {str(e)[:100]}")
             time.sleep(60)
             continue
+        fallos[0] = 0
         time.sleep(20)
 
 
@@ -88,6 +99,7 @@ def correr():
     threading.Thread(target=_productor, daemon=True).start()
     while True:
         turno = ritmo.proximo_turno()
+        guardar("proximo.json", {"ts": turno})
         if turno - time.time() > 0:
             print(f"[ritmo] próxima publicación a las {time.strftime('%H:%M', time.localtime(turno))}")
         while time.time() < turno:
@@ -100,7 +112,7 @@ def correr():
             continue
         pendientes = sorted(config.COLA.glob("*.mp4"), key=lambda p: p.stat().st_mtime)
         if not pendientes:
-            print("[aviso] cola vacía, se espera 5 minutos")
+            avisar("cola", "La cola de videos está vacía: no hay nada para publicar")
             time.sleep(300)
             continue
         video = pendientes[0]
@@ -115,8 +127,12 @@ def correr():
             cerebro.registrar_publicacion(meta)
             video.unlink(missing_ok=True)  # ya publicado: se borra para no ocupar espacio
             video.with_suffix(".json").unlink(missing_ok=True)
-        except Exception:
+        except Exception as e:
             traceback.print_exc()
+            if "sesión" in str(e):
+                avisar("sesion", "Se cerró la sesión de TikTok: corré  python main.py login  y entrá de nuevo")
+            else:
+                avisar("subida", f"Falló una subida a TikTok (se reintenta en 10 min): {str(e)[:90]}")
             time.sleep(600)  # algo falló: no se reintenta a toda velocidad
 
 
@@ -127,7 +143,46 @@ def apartar(video, motivo):
     for f in (video, video.with_suffix(".json")):
         if f.exists():
             shutil.move(str(f), str(dest / f.name))
-    print(f"[aviso] {motivo}: {video.name} quedó en out/revisar para mirarlo a mano")
+    avisar("revisar", f"{motivo}: {video.name} quedó en out/revisar. Fijate en TikTok si salió o no.")
+
+
+def estado():
+    from datetime import datetime
+    from granja import biblioteca
+    cola = sorted(config.COLA.glob("*.mp4"), key=lambda p: p.stat().st_mtime)
+    print(f"COLA: {len(cola)} videos listos (en orden de publicación)")
+    for v in cola[:8]:
+        try:
+            print("  -", json.loads(v.with_suffix(".json").read_text())["titulo"][:70])
+        except (OSError, ValueError, KeyError):
+            print("  -", v.name)
+    if len(cola) > 8:
+        print(f"  … y {len(cola) - 8} más")
+    prox = leer("proximo.json", {}).get("ts")
+    if prox:
+        print(f"PRÓXIMA PUBLICACIÓN: {datetime.fromtimestamp(prox).strftime('%d/%m %H:%M')}")
+    r = leer("ritmo.json", {"hoy": {"dia": "", "n": 0}})
+    hoy = datetime.now().strftime("%Y-%m-%d")
+    print(f"HOY: {r['hoy']['n'] if r['hoy']['dia'] == hoy else 0} publicados")
+    pubs = leer("publicados.json", [])[-5:]
+    if pubs:
+        print("ÚLTIMOS SUBIDOS:")
+        for p in reversed(pubs):
+            m = "sin medir" if p.get("vistas") is None else f"{p['vistas']} vistas, {p['likes']} me gusta, {p['coments']} coment."
+            print(f"  - {datetime.fromtimestamp(p['ts']).strftime('%d/%m %H:%M')} | {str(p.get('titulo'))[:50]} | {m}")
+    print(f"BIBLIOTECA: {len(biblioteca.pendientes())} guiones escritos a mano sin renderizar")
+    print(f"GROQ: {guion_mate._uso()['tokens']} de {config.GROQ_TOKENS_DIA} tokens usados hoy")
+    rev = list((config.RAIZ / "out" / "revisar").glob("*.mp4")) if (config.RAIZ / "out" / "revisar").exists() else []
+    atencion = []
+    if rev:
+        atencion.append(f"{len(rev)} video(s) en out/revisar: fijate en TikTok si se publicaron")
+    if not (config.RAIZ / "state" / "publicar_ok").exists():
+        atencion.append("la publicación está pausada (falta state/publicar_ok)")
+    if len(cola) < 2:
+        atencion.append("la cola está casi vacía")
+    if (config.RAIZ / "out" / "error_subida.png").exists():
+        atencion.append("hay una captura de un error de subida en out/error_subida.png")
+    print("ATENCIÓN: " + ("; ".join(atencion) if atencion else "nada, todo en orden"))
 
 
 def clave():
@@ -186,7 +241,7 @@ if __name__ == "__main__":
     elif orden == "probar":
         while True:
             try:
-                producir_uno()
+                producir_uno(solo_groq=True)  # probar = ver lo que la granja escribe sola con Groq
                 break
             except guion_mate.LimiteDiario as e:
                 print(f"[groq] límite diario alcanzado: reintento solo en {e.espera // 60} min")
@@ -198,6 +253,8 @@ if __name__ == "__main__":
     elif orden == "login":
         from granja import tiktok_web
         tiktok_web.login()
+    elif orden == "estado":
+        estado()
     elif orden == "reporte":
         print(cerebro.reporte())
     elif orden == "correr":

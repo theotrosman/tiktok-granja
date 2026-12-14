@@ -63,6 +63,12 @@ def plan(escenas, inicios, dur):
             elegidas.append(i)
     for i in sorted(elegidas):
         eventos.append((inicios[i] + 0.05, random.choice(gags), 0.5))
+    if cortes:  # cambio de mundo (del pueblo 3D a la clase y al revés): siempre con whoosh, que se note el salto
+        for i in range(1, len(escenas)):
+            t3 = lambda e: isinstance(e.get("visual"), dict) and e["visual"].get("tipo") == "pueblo3d"
+            if t3(escenas[i]) != t3(escenas[i - 1]) and all(abs(inicios[i] - e[0]) > 0.6 for e in eventos):
+                eventos.append((inicios[i] - 0.12, random.choice(cortes), 0.4))
+                ultimo = inicios[i]
     if cortes:  # cortes de escena: uno de cada tres, muy bajito
         for i in range(2, len(escenas), 3):
             if inicios[i] - ultimo > 2.5 and all(abs(inicios[i] - e[0]) > 1.2 for e in eventos):

@@ -42,6 +42,8 @@ function rng(seed) { let s = seed >>> 0; return () => ((s = (s * 1664525 + 10139
 const CIELOS = {
   dia: { top: '#3f8cf0', bot: '#bfe3fa', hemi: [0xdfeeff, 0x6a9a5a, 0.85], sun: [0xfff2d6, 1.05], fog: 0xbfe3fa, grass: ['#5ca546', '#50953c'], path: ['#cdb27a', '#c1a46c'] },
   noche: { top: '#080a28', bot: '#3c2d64', hemi: [0x8a94e0, 0x2c5040, 0.95], sun: [0x8fa0ff, 0.55], fog: 0x3c2d64, grass: ['#1e4632', '#1a3c2c'], path: ['#7c6c52', '#6e5f48'] },
+  lluvia: { top: '#3c4450', bot: '#8a96a0', hemi: [0xc8d0dc, 0x4a5a4a, 0.8], sun: [0xc8d0e0, 0.45], fog: 0x8a96a0, grass: ['#3f7a3a', '#376e33'], path: ['#8c7a5c', '#7e6e52'] },
+  nieve: { top: '#7c98b8', bot: '#e4ecf4', hemi: [0xeef4ff, 0xc8d4e0, 0.95], sun: [0xf4f8ff, 0.75], fog: 0xe4ecf4, grass: ['#eef2f6', '#dfe6ee'], path: ['#c8c0b4', '#bab2a6'] },
   rojo: { top: '#3a0a2a', bot: '#f0703a', hemi: [0xffb08a, 0x4a5a3a, 0.85], sun: [0xffa060, 1.0], fog: 0xd8684a, grass: ['#5e7a34', '#56702f'], path: ['#b89068', '#a8805a'] },
 };
 const hemi = new THREE.HemisphereLight(0xffffff, 0x444444, 0.8); scene.add(hemi);
@@ -78,7 +80,7 @@ function setCielo(n) {
   hemi.color.setHex(c.hemi[0]); hemi.groundColor.setHex(c.hemi[1]); hemi.intensity = c.hemi[2];
   sun.color.setHex(c.sun[0]); sun.intensity = c.sun[1];
   sueloObjs.forEach(o => scene.remove(o)); sueloObjs = suelo(c); sueloObjs.forEach(o => scene.add(o));
-  estrellas.visible = n === 'noche'; sol.visible = n !== 'noche'; luna.visible = n === 'noche';
+  estrellas.visible = n === 'noche'; sol.visible = !['noche', 'lluvia', 'nieve'].includes(n); luna.visible = n === 'noche';
   sol.material.color.setHex(n === 'rojo' ? 0xffb050 : 0xfff6c0);
   lamparas.forEach(l => l.material = mat(0xfff0a0, n === 'dia' ? 0x555030 : 0xffe070));
   ventanas.forEach(v => v.material = mat(0xffe28a, n === 'dia' ? 0x332a10 : 0xffc040));
@@ -427,10 +429,24 @@ function camara(v, t, p, tl, F, M) {
   camera.lookAt(pl.tgt[0] + sh * .15 * Math.sin(t * 37), pl.tgt[1], pl.tgt[2]);
 }
 
+// ---------- clima: lluvia y nieve (sin estado: cada gota se calcula del tiempo, así los cuadros son repetibles) ----------
+const NGOTAS = 1400, gotaR = rng(11), gotas = Array.from({ length: NGOTAS }, () => [gotaR() * 34 - 17, gotaR() * 20, gotaR() * 46 - 12, .6 + gotaR() * .6]);
+const lluviaGeo = new THREE.BufferGeometry(); lluviaGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(NGOTAS * 6), 3));
+const lluvia = new THREE.LineSegments(lluviaGeo, new THREE.LineBasicMaterial({ color: 0xd8e4f0, transparent: true, opacity: .55 })); lluvia.frustumCulled = false; scene.add(lluvia);
+const nieveGeo = new THREE.BufferGeometry(); nieveGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(NGOTAS * 3), 3));
+const nieve = new THREE.Points(nieveGeo, new THREE.PointsMaterial({ color: 0xffffff, size: .12 })); nieve.frustumCulled = false; scene.add(nieve);
+function ponerClima(tipo, t) { // los copos nunca pasan pegados a la cámara (z >= -2): si no, se ven como cuadrados gigantes
+  lluvia.visible = tipo === 'lluvia'; nieve.visible = tipo === 'nieve';
+  if (lluvia.visible) { const a = lluviaGeo.attributes.position.array; gotas.forEach(([x, y0, z, v], i) => { const y = 20 - ((20 - y0 + t * 22 * v) % 20); a.set([x, y, z, x + .08, y + .7, z], i * 6); }); lluviaGeo.attributes.position.needsUpdate = true; }
+  if (nieve.visible) { const a = nieveGeo.attributes.position.array; gotas.forEach(([x, y0, z, v], i) => { const y = 20 - ((20 - y0 + t * 1.6 * v) % 20); a.set([x + .5 * Math.sin(t * v + i), y, Math.max(-2, z) + .3 * Math.cos(t * .7 * v + i)], i * 3); }); nieveGeo.attributes.position.needsUpdate = true; }
+  mariposas.forEach(m => m.visible = !tipo);
+}
+
 // ---------- cuadro ----------
 window.renderAt = function (v, t, p, tl) {
   tl = tl ?? p * 3;
   setCielo(CIELOS[v.cielo] ? v.cielo : 'dia');
+  ponerClima(v.cielo === 'lluvia' || v.cielo === 'nieve' ? v.cielo : null, t);
   nubes.forEach(n => { n.position.x = ((n.userData.x0 + t * n.userData.v + 140) % 280) - 140; });
   pajaros.forEach(b => { const k = b.userData.k; b.position.set(((t * (3 + k) + k * 17) % 90) - 45, 14 + 2.5 * Math.sin(t + k) + k, 30 + 6 * k); const a = Math.sin(t * 10 + k) * .6; b.userData.a1.rotation.z = a; b.userData.a2.rotation.z = -a; });
   arboles.forEach(a => { const s = .14 * Math.sin(t * 1.7 + a.userData.x * .7); a.userData.c1.position.x = s; a.userData.c2.position.x = s * 1.6; });

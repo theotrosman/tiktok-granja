@@ -995,7 +995,7 @@ def _reaccion(img, texto, tl, t, lado):
 def _hud(img, t, fin, canal, parte, col):
     d = ImageDraw.Draw(img)
     d.rectangle((0, 0, W * c01(t / fin), 6), fill=col)
-    if parte:
+    if parte and parte[1] > 1:  # "PARTE 1/1" no aporta nada
         a = ancho_txt(f"PARTE {parte[0]}/{parte[1]}", 28, "mono") + 30
         d.rectangle((50, 108, 50 + a, 152), fill=BLANCO)
         txt(d, (65, 130), f"PARTE {parte[0]}/{parte[1]}", 28, NEGRO, "mono", ancla="l")
@@ -1027,7 +1027,13 @@ def _capa_marca(texto):
 class Animador:
     def __init__(self, escenas, inicios, fin, palabras, nombre_canal, parte=None, marca=None, fondo="formulas", lector=None, portada=None):
         self.fondo, self.lector = fondo, lector
-        self.portada = envolver(str(portada).upper(), 58, 600)[:2] if portada else []
+        self.portada, self.tam_portada = [], 58
+        if portada:  # entra entero en 2 renglones: si no, se achica la letra (nunca se corta el título)
+            for tam in (58, 52, 46, 40, 36):
+                ls = envolver(str(portada).upper(), tam, 600)
+                if len(ls) <= 2:
+                    break
+            self.portada, self.tam_portada = ls[:2], tam
         self.escenas, self.inicios, self.fin, self.palabras = escenas, inicios, fin, palabras
         self.canal, self.parte = nombre_canal, parte
         self.starts = sorted(w["t"] for w in palabras)
@@ -1076,8 +1082,9 @@ class Animador:
         vis = esc.get("visual", {})
         try:
             ESCENAS.get(vis.get("tipo"), esc_texto_grande)(img, d, vis, p, tl, col, t, i)
-        except Exception:  # un visual mal armado nunca rompe el video
-            esc_texto_grande(img, d, {"texto": " ".join(str(x) for x in vis.values() if isinstance(x, str))[:40] or "?"}, p, tl, col, t, i)
+        except Exception:  # un visual mal armado nunca rompe el video: se muestra su texto principal, no los datos crudos
+            principal = next((str(vis[k]) for k in ("texto", "cartel", "titulo", "expr") if vis.get(k)), "")
+            esc_texto_grande(img, d, {"texto": principal[:40] or " ".join(esc.get("narracion", "").split()[:3]).upper()}, p, tl, col, t, i)
         img = _camara(img, t, pulso)
         _hud(img, t, self.fin, self.canal, self.parte, col)
         # glitch: fuerte en el hook, corto en cada corte, un poquito con cada palabra
@@ -1093,9 +1100,10 @@ class Animador:
             # completo desde el cuadro 0 (TikTok lo usa de miniatura en el perfil), con un latido para que no esté quieto
             q = (1 + 0.05 * math.sin(t * 9) * math.exp(-t)) if t < 3.0 else max(0.0, (3.2 - t) / 0.2)
             dd = ImageDraw.Draw(img)
+            tp = self.tam_portada
             for k, l in enumerate(self.portada):
-                a = ancho_txt(l, 58) + 40
-                y = 248 + k * 82
-                _barra(dd, W / 2 - a / 2, y - 38, W / 2 + a / 2, y + 38, ACIDO if k == 0 else BLANCO, NEGRO, 8)
-                txt(dd, (W / 2, y), l, max(10, int(58 * min(q, 1.06))), NEGRO)
+                a = ancho_txt(l, tp) + 40
+                y = 248 + k * int(tp * 1.42)
+                _barra(dd, W / 2 - a / 2, y - tp * .66, W / 2 + a / 2, y + tp * .66, ACIDO if k == 0 else BLANCO, NEGRO, 8)
+                txt(dd, (W / 2, y), l, max(10, int(tp * min(q, 1.06))), NEGRO)
         return img
