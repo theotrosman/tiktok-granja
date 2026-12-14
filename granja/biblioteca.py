@@ -103,7 +103,7 @@ GUIONES = (
             e("Desafío: derivá x al cubo por definición y comentá qué te queda.", cuenta("(x+h)³ − x³ = ?")),
         ]),
         ("Derivar por tabla: la consultora del comité quebró", "El comité abrió una consultora de derivadas. Yo abrí un puesto enfrente con una tabla.", [
-            e("Después del monstruo, el comité abrió una consultora: cien mil pesos por derivada, un mes de demora.", P3("dia", ["general", "orbita"], personajes=[{"x": 1.7, "z": 4, "accion": "saluda"}], comercios={"izq": "CONSULTORA COMITE", "der": "DERIVADAS AL PASO", "izq_n": [12, 12], "der_n": [1, 1]}), sfx_fin="huss"),
+            e("El comité cobra cien mil pesos por derivada. Y tarda un mes.", P3("dia", ["general", "orbita"], personajes=[{"x": 1.7, "z": 4, "accion": "saluda"}], comercios={"izq": "CONSULTORA COMITE", "der": "DERIVADAS AL PASO", "izq_n": [12, 12], "der_n": [1, 1]}), sfx_fin="huss"),
             e("Yo abrí un puesto enfrente. Derivadas al paso, con una tabla pegada en la pared.", P3("dia", ["primer", "general"], personajes=[{"x": -1.7, "z": 4, "accion": "señala"}], comercios={"izq": "CONSULTORA COMITE", "der": "DERIVADAS AL PASO", "izq_n": [12, 10], "der_n": [1, 4]})),
             e("Regla uno: x a la n. Bajás la n y le restás uno al exponente.", ec("(xⁿ)' = n·xⁿ⁻¹")),
             e("Regla dos: seno pasa a coseno. Coseno pasa a menos seno.", ec("(sen x)' = cos x", "(cos x)' = −sen x")),
@@ -116,7 +116,7 @@ GUIONES = (
             e("Desafío: derivá e a la x más tres x al cuadrado. Comentá.", cuenta("f(x) = eˣ + 3x²")),
         ]),
         ("Regla de la cadena: el monstruo tenía otro adentro", "Le ganamos al monstruo. Y de adentro salió otro más chico.", [
-            e("Una noche el monstruo volvió. Esta vez lo hicimos explotar en la entrada del pueblo.", P3("noche", ["monstruo", "hombro"], personajes=HERO, monstruo={"z0": 34, "z1": 16, "explota": True, "esc": 1.5}), sfx="huss"),
+            e("Un monstruo viene al pueblo. Lo vamos a hacer explotar con una derivada.", P3("noche", ["monstruo", "hombro"], personajes=HERO, monstruo={"z0": 34, "z1": 16, "explota": True, "esc": 1.5}), sfx="huss"),
             e("Festejamos tres segundos. Del humo salió otro, más chico. Adentro tenía otro monstruo.", P3("noche", ["monstruo", "primer"], personajes=HERO, monstruo={"z0": 18, "z1": 12, "esc": 0.8, "ruge": True})),
             e("Era una muñeca rusa con dientes. La puta madre.", P3("noche", "primer", personajes=[{"x": 0, "z": 1, "accion": "asusta"}]), sfx_fin="bruh"),
             e("Para estos casos está la regla de la cadena: una función adentro de otra.", ec("f(x) = sen(x²)")),
@@ -131,7 +131,7 @@ GUIONES = (
     ]),
     curso("integrales", ["integrales", "universidad"], [
         ("El pueblo cobra impuestos por área y nadie sabe integrar", "Ahora el economista es recaudador y cobra por metro cuadrado. Mi terreno es curvo.", [
-            e("El economista del comité ahora es recaudador. Cobra impuestos por metro cuadrado.", P3("dia", ["general", "primer"], personajes=[{"x": -2.4, "z": 1.5, "accion": "señala"}, {"x": 1.4, "z": 1, "accion": "parado"}], cartel="IMPUESTO POR M2", edificio="MUNICIPALIDAD"), sfx_fin="huss"),
+            e("El economista te cobra impuestos por cada metro cuadrado. Hasta los torcidos.", P3("dia", ["general", "primer"], personajes=[{"x": -2.4, "z": 1.5, "accion": "señala"}, {"x": 1.4, "z": 1, "accion": "parado"}], cartel="IMPUESTO POR M2", edificio="MUNICIPALIDAD"), sfx_fin="huss"),
             e("Mi terreno tiene un borde curvo. Él lo midió con una regla y me cobró doce.", P3("rojo", ["orbita", "primer"], personajes=[{"x": -2.4, "z": 1.5, "accion": "rie"}, {"x": 1.4, "z": 1, "accion": "asusta"}])),
             e("Doce. Por un terreno que yo sabía que era más chico. Hijo de puta.", P3("rojo", "primer", personajes=[{"x": 0, "z": 1, "accion": "parado"}]), sfx_fin="bruh"),
             e("El borde sigue x al cuadrado, de cero a tres. Lo que pago es el área de abajo.", {"tipo": "grafico", "expr": "x**2", "xmin": 0, "xmax": 3, "area": True}),
@@ -155,7 +155,7 @@ GUIONES = (
             e("Desafío: si medís cada hora durante un día, ¿cuántos rectángulos sumás? Comentá.", cuenta("n = ?")),
         ]),
         ("El juicio de la constante C", "Me hicieron juicio por una integral. Decían que estaba incompleta.", [
-            e("El abogado del comité me hizo juicio. Decía que mi integral estaba incompleta.", P3("dia", ["general", "primer"], personajes=[{"x": -2.6, "z": 1.5, "accion": "señala"}, {"x": 1, "z": 1, "accion": "parado"}], edificio="TRIBUNAL"), sfx_fin="huss"),
+            e("El abogado me hizo juicio por una integral incompleta.", P3("dia", ["general", "primer"], personajes=[{"x": -2.6, "z": 1.5, "accion": "señala"}, {"x": 1, "z": 1, "accion": "parado"}], edificio="TRIBUNAL"), sfx_fin="huss"),
             e("Por una vez, el pelotudo tenía razón: me había olvidado la C.", P3("dia", "primer", personajes=[{"x": 0, "z": 1, "accion": "asusta"}]), sfx_fin="bruh"),
             e("Integrar por tabla es derivar al revés. x a la n: subís el exponente y dividís.", ec("∫ xⁿ dx =", "xⁿ⁺¹/(n+1) + C")),
             e("Coseno se integra en seno. Y e a la x, otra vez, queda igual.", ec("∫ cos x dx = sen x + C", "∫ eˣ dx = eˣ + C")),
@@ -602,7 +602,10 @@ def siguiente():
     p = pendientes()
     if not p:
         return None
-    g = dict(p[0])
+    # de cada curso, solo la parte que sigue (el orden de las partes se respeta); la red elige entre esos cursos
+    from . import red
+    siguientes = list({g["tema"]: g for g in reversed(p)}.values())
+    g = dict(red.elegir(siguientes, lambda x: red.rasgos(x["escenas"], extra={"formato": "biblioteca", "origen": "biblioteca"})) or p[0])
     g["fondo"] = "clip" if render.clips_de_fondo() else "formulas"
     ruta = render.renderizar(g)
     ESTADO.write_text(json.dumps(sorted(_hechos() | {g["id"]})))

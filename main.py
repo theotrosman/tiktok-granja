@@ -83,13 +83,37 @@ ultima_medicion = [0.0]
 
 
 def medir(tiktok_web):
-    """Lee los números reales de los videos publicados para que el cerebro aprenda."""
+    """Lee los números reales de los videos publicados para que el cerebro aprenda (y la retención, para la red)."""
+    from granja import red
     ultima_medicion[0] = time.time()
     try:
         n = cerebro.actualizar_metricas(cerebro.parsear_studio(tiktok_web.leer_metricas()))
         print(f"[cerebro] métricas actualizadas ({n} videos)")
+        n = cerebro.actualizar_retencion(tiktok_web.leer_retencion())
+        print(f"[red] retención leída de {n} videos; " + (f"entrenada con {red.entrenar()} videos" if n else "sin cambios"))
     except Exception:
         traceback.print_exc()
+
+
+def elegir_de_la_cola(pendientes):
+    """Sale el más viejo, salvo que la red neuronal ya sepa algo: entonces, entre los 4 más viejos, el que predice
+    que más retiene (los demás salen después; nunca se quedan para siempre porque siempre se mira entre los viejos)."""
+    from granja import red
+    candidatos = pendientes[:4]
+    con_rasgos = []
+    for v in candidatos:
+        try:
+            r = json.loads(v.with_suffix(".json").read_text()).get("rasgos")
+        except (OSError, ValueError):
+            r = None
+        if r:
+            con_rasgos.append((v, r))
+    if len(con_rasgos) >= 2 and red.listo():
+        ps = red.puntajes([r for _, r in con_rasgos], sortear=True)
+        mejor = con_rasgos[max(range(len(ps)), key=lambda i: ps[i])][0]
+        print(f"[red] sale primero {mejor.name} (retención predicha {max(ps):.0f})")
+        return mejor
+    return pendientes[0]
 
 
 def correr():
@@ -115,8 +139,8 @@ def correr():
             avisar("cola", "La cola de videos está vacía: no hay nada para publicar")
             time.sleep(300)
             continue
-        video = pendientes[0]
-        meta = json.loads(video.with_suffix(".json").read_text())
+        video = elegir_de_la_cola(pendientes)
+        meta = tiktok_web.humanizar(json.loads(video.with_suffix(".json").read_text()))
         try:
             if not tiktok_web.subir(video, meta):
                 apartar(video, "TikTok no confirmó la publicación")
@@ -150,6 +174,8 @@ def estado():
     from datetime import datetime
     from granja import biblioteca
     cola = sorted(config.COLA.glob("*.mp4"), key=lambda p: p.stat().st_mtime)
+    from granja import red
+    print(red.estado())
     print(f"COLA: {len(cola)} videos listos (en orden de publicación)")
     for v in cola[:8]:
         try:
@@ -262,7 +288,7 @@ if __name__ == "__main__":
     elif orden == "subir":  # sube YA el video más viejo de la cola (sin esperar el turno) y cuenta como publicación
         from granja import ritmo, tiktok_web
         v = sorted(config.COLA.glob("*.mp4"), key=lambda p: p.stat().st_mtime)[0]
-        m = json.loads(v.with_suffix(".json").read_text())
+        m = tiktok_web.humanizar(json.loads(v.with_suffix(".json").read_text()))
         if not tiktok_web.subir(v, m):
             apartar(v, "TikTok no confirmó la publicación")
             sys.exit(1)

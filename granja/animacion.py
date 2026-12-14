@@ -1064,6 +1064,7 @@ class Animador:
         self.starts = sorted(w["t"] for w in palabras)
         self.marca = _capa_marca(marca) if marca else None
         self._primero = None
+        self.adelanto = None  # índice de la escena que se muestra de adelanto en el arranque (lo pone render)
 
     def _inicio_turno(self, i):
         """Cuándo empezó a hablar el que habla en la escena i (sus escenas seguidas cuentan como un solo turno)."""
@@ -1097,10 +1098,19 @@ class Animador:
 
     def _cuadro(self, t):
         i = self._idx(t)
+        adelanto = self.adelanto is not None and t < 1.5
+        if adelanto:  # cold open: el momento más fuerte del video, ya en movimiento, antes de la historia
+            i = self.adelanto
         esc = self.escenas[i]
         ini = self.inicios[i]
         fin = self.inicios[i + 1] if i + 1 < len(self.inicios) else self.fin
         p, tl = c01((t - ini) / max(0.1, fin - ini)), t - ini
+        if adelanto:
+            dur_c = fin - ini
+            tl = dur_c * 0.45 + t * 0.9  # el pico de la acción
+            p = c01(tl / max(0.1, dur_c))
+        elif self.adelanto is not None and i == 0:
+            tl = t - 1.5  # la historia arranca recién después del adelanto: golpe de cámara al cortar
         col = ACENTOS[(i + self.estilo.get("acentos", 0)) % 4]
         k_ = bisect.bisect_right(self.starts, t) - 1
         pulso = math.exp(-(t - self.starts[k_]) * 9) if k_ >= 0 else 0.0
@@ -1120,7 +1130,8 @@ class Animador:
         golpe = math.exp(-tl * 14) if (i > 0 or t > 0.15) else 0.0  # el cuadro 0 (miniatura) queda limpio
         sacudon = math.exp(-tl * 7) * (1.0 if esc.get("reaccion") else 0.0) + 0.5 * pulso * (1.0 if esc.get("habla") else 0.0)
         img = _camara(img, t, pulso, golpe, sacudon, 1 if i % 2 else -1)
-        _hud(img, t, self.fin, self.canal if self.estilo.get("marca", True) else "", self.parte, col)
+        # "PARTE 3/4" recién a los 3 segundos: al que llega del feed no hay que decirle de entrada que se perdió dos videos
+        _hud(img, t, self.fin, self.canal if self.estilo.get("marca", True) else "", self.parte if t > 3 else None, col)
         quien = esc.get("habla")
         if quien in NOMBRES:
             _quien_habla(img, quien, t - self._inicio_turno(i))
@@ -1133,9 +1144,16 @@ class Animador:
             img = Image.blend(img, Image.new("RGB", (W, H), BLANCO), 0.35)
         if self.marca is not None:
             img.paste(self.marca, (W - 428, 156), self.marca)
-        if self.portada and t < 3.2:  # título de portada en los primeros 3 segundos: que se sepa al toque de qué va (retención)
+        if adelanto:  # cartel del adelanto, debajo del título
+            q = pop(t / 0.25)
+            dd = ImageDraw.Draw(img)
+            a = ancho_txt("ESTO TERMINA MAL", 46) + 44
+            _barra(dd, W / 2 - a / 2, 560, W / 2 + a / 2, 628, ROSA, NEGRO, 8)
+            txt(dd, (W / 2, 594), "ESTO TERMINA MAL", max(10, int(46 * min(q, 1.06))), BLANCO)
+        fin_portada = 1.5 if self.adelanto is not None else 3.2
+        if self.portada and t < fin_portada:  # título de portada: completo desde el cuadro 0 (miniatura) y después se va
             # completo desde el cuadro 0 (TikTok lo usa de miniatura en el perfil), con un latido para que no esté quieto
-            q = (1 + 0.05 * math.sin(t * 9) * math.exp(-t)) if t < 3.0 else max(0.0, (3.2 - t) / 0.2)
+            q = (1 + 0.05 * math.sin(t * 9) * math.exp(-t)) if t < fin_portada - 0.2 else max(0.0, (fin_portada - t) / 0.2)
             dd = ImageDraw.Draw(img)
             tp = self.tam_portada
             for k, l in enumerate(self.portada):

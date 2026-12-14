@@ -30,7 +30,7 @@ def _pubs():
 def registrar_publicacion(meta):
     pubs = _pubs()
     pubs.append({"ts": time.time(), "desc": (meta.get("descripcion") or "")[:70], "titulo": meta.get("titulo"),
-                 **{k: meta.get(k) for k in ("formato", "fondo", "voz", "tema", "hook")},
+                 **{k: meta.get(k) for k in ("formato", "fondo", "voz", "tema", "hook", "rasgos")},
                  "vistas": None, "likes": None, "coments": None})
     guardar("publicados.json", pubs[-400:])
 
@@ -66,6 +66,21 @@ def actualizar_metricas(filas):
             if p["desc"] and f["desc"].startswith(p["desc"][:40]):
                 p["vistas"], p["likes"], p["coments"] = f["vistas"], f["likes"], f["coments"]
                 n += 1
+    guardar("publicados.json", pubs)
+    return n
+
+
+def actualizar_retencion(filas):
+    """Guarda la curva de retención de TikTok en cada publicación (se empareja por id o por el comienzo de la descripción)."""
+    pubs, n = _pubs(), 0
+    for f in filas:
+        desc = re.sub(r"\s+", " ", f.get("desc") or "")
+        for p in pubs:
+            if p.get("aweme_id") == f["id"] or (not p.get("aweme_id") and p["desc"] and desc.startswith(re.sub(r"\s+", " ", p["desc"])[:40])):
+                p["aweme_id"] = f["id"]
+                p["ret"] = {k: f.get(k) for k in ("curva", "prom", "completo", "vistas", "dur")}
+                n += 1
+                break
     guardar("publicados.json", pubs)
     return n
 
@@ -119,7 +134,12 @@ def reporte():
 
 # ---------- lecciones (el modelo de lenguaje aprende de los mejores y los peores) ----------
 def lecciones_lista():
-    return leer("lecciones.json", {"reglas": []})["reglas"]
+    from . import red
+    try:
+        de_la_red = red.lecciones()  # salen directo de las curvas de retención: no gastan tokens
+    except Exception:
+        de_la_red = []
+    return leer("lecciones.json", {"reglas": []})["reglas"] + de_la_red
 
 
 def lecciones_texto():

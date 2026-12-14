@@ -74,7 +74,6 @@ def _caption(meta):
 
 def _escribir_descripcion(page, editor, meta):
     """Escribe el texto de una vez (type() se perdía al re-renderizar el editor) y verifica que quedó."""
-    meta = humanizar(meta)
     base = (meta.get("descripcion") or meta.get("titulo", "")).strip()
     for _ in range(3):
         editor.click()
@@ -211,6 +210,58 @@ def subir(video: Path, meta: dict) -> bool:
             raise
         finally:
             ctx.close()
+
+
+def leer_retencion(maximo=25):
+    """Curva de retención real de los últimos videos (TikTok Studio, analítica de cada video).
+    Devuelve [{id, desc, curva (por segundo, 1 = todos), prom (s), completo (0-1), vistas, dur (s)}]."""
+    datos = {}
+
+    def captar(resp):
+        if "/aweme/v2/data/insight" not in resp.url:
+            return
+        try:
+            m = re.search(r"aweme_id%22:%22(\d+)", resp.url) or re.search(r'"aweme_id":"(\d+)"', resp.url)
+            d = resp.json()
+        except Exception:
+            return
+        vid = m.group(1) if m else None
+        vi = d.get("video_info") or {}
+        vid = vid or vi.get("aweme_id")
+        if not vid:
+            return
+        f = datos.setdefault(vid, {"id": vid})
+        if vi:
+            f["desc"] = vi.get("desc", "")
+            f["dur"] = ((vi.get("video") or {}).get("duration") or 0) / 1000
+        val = lambda k: ((d.get(k) or {}).get("value") or {})
+        if val("video_retention_rate_realtime").get("list"):
+            pts = sorted((int(x["timestamp"]), float(x["value"])) for x in val("video_retention_rate_realtime")["list"])
+            f["curva"] = [v for _, v in pts]
+        if "value" in val("video_per_duration_realtime"):
+            f["prom"] = val("video_per_duration_realtime")["value"]
+        if "value" in val("video_finish_rate_realtime"):
+            f["completo"] = val("video_finish_rate_realtime")["value"]
+        if "value" in val("realtime_total_video_views"):
+            f["vistas"] = val("realtime_total_video_views")["value"]
+
+    with sync_playwright() as p:
+        ctx = _contexto(p, config.TIKTOK_VISIBLE)
+        try:
+            page = ctx.pages[0] if ctx.pages else ctx.new_page()
+            page.on("response", captar)
+            page.goto("https://www.tiktok.com/tiktokstudio/content", wait_until="domcontentloaded")
+            page.wait_for_timeout(9000)
+            ids = list(dict.fromkeys(re.findall(r"/(?:video|analytics)/(\d{15,22})", page.content())))[:maximo]
+            for vid in ids:
+                try:
+                    page.goto(f"https://www.tiktok.com/tiktokstudio/analytics/{vid}", wait_until="domcontentloaded")
+                    page.wait_for_timeout(7000)
+                except Exception:
+                    continue
+        finally:
+            ctx.close()
+    return [f for f in datos.values() if f.get("curva")]
 
 
 def leer_metricas():

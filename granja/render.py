@@ -33,11 +33,46 @@ RESALTES = ["&H00FFBE&", "&H00E5FF&", "&H9640FF&", "&HFFDE00&", "&H3C8CFF&"]  # 
 
 
 def estilo_de(id_):
-    """El look de un video, fijo para ese video (se elige con su id)."""
-    r = random.Random(str(id_))
+    """El look de un video: varía de un video a otro (no parece plantilla). Cuando la red neuronal ya aprendió,
+    se sortean 6 looks y se queda con el que una red sorteada cree que retiene más."""
+    from . import red
+    cands = [_estilo_azar(f"{id_}-{k}") for k in range(6)]
+    if red.listo():
+        base = red.rasgos([{"narracion": "x", "visual": {"tipo": "pueblo3d"}}])
+        return red.elegir(cands, lambda e: dict(base, **{k: v for k, v in red.rasgos([{"narracion": "x"}], estilo=e).items()
+                                                        if k in ("marca", "portada", "glitch", "por_grupo", "mayus") or k.startswith("letra=")})) or cands[0]
+    return cands[0]
+
+
+def _estilo_azar(semilla):
+    r = random.Random(str(semilla))
     return {"letra": r.choice(LETRAS), "resalte": r.choice(RESALTES), "alto": r.choice([430, 470, 490, 520, 560]),
             "por_grupo": r.choice([2, 3, 3, 4]), "marca": r.random() < 0.45, "acentos": r.randrange(4),
             "glitch": r.choice([0.6, 0.8, 1.0, 1.0, 1.25]), "portada": r.random() < 0.8}
+
+
+ADELANTO = 1.5  # segundos
+
+
+def climax(escenas):
+    """La escena más fuerte del video (explosión, monstruo, puente que se parte, el remate con sticker), para mostrarla
+    en el primer segundo y medio: quien llega desde el feed ve adónde va la historia antes de decidir si se queda."""
+    mejor, puntos = None, 0
+    for i, e in enumerate(escenas[:-1]):  # la última es el desafío
+        if i == 0:
+            continue
+        v = e.get("visual") or {}
+        acc = [str(v.get("accion", ""))] + [str(p.get("accion", "")) for p in (v.get("personajes") if isinstance(v.get("personajes"), list) else []) if isinstance(p, dict)]
+        mon = v.get("monstruo") if isinstance(v.get("monstruo"), dict) else {}
+        s = (4 if ("explota" in acc or mon.get("explota")) else 0) + (3 if v.get("puente") == "rompe" or mon.get("cae") else 0)
+        s += (2 if mon else 0) + (1 if e.get("reaccion") else 0) + (1 if set(acc) & {"asusta", "corre", "cae"} else 0)
+        s += 1 if v.get("tipo") in ("simulacion", "numero", "circulos", "tangente", "riemann") and e.get("reaccion") else 0
+        s += 2 if v.get("cielo") in ("rojo", "lluvia") else 0  # la catástrofe del pueblo
+        s += 2 if str(e.get("sfx_fin") or e.get("sfx") or "").lower() in ("fahhh", "vineboom", "hook_vineboom") else 0
+        s += 1 if v.get("tipo") == "pueblo3d" and v.get("comercios") else 0
+        if s > puntos:
+            mejor, puntos = i, s
+    return mejor if puntos >= 2 else None
 
 
 def _ass(palabras, destino, fin_total, estilo=None, cortes=()):
@@ -238,10 +273,20 @@ def _renderizar(g, w, id_, salida_dir):
             pass
     an = Animador(escenas, inicios, dur, palabras, config.NOMBRE_CANAL, g.get("parte"), config.MARCA if estilo["marca"] else None,
                   fondo, lector, portada(g) if estilo["portada"] else None, estilo)
+    an.adelanto = climax(escenas)
+    from . import red
+    g["rasgos"] = red.rasgos(escenas, inicios, dur, estilo, an.adelanto,
+                             {"formato": g.get("formato") or "biblioteca", "voz": g.get("voz") or config.VOZ_NARRADOR, "fondo": fondo,
+                              "parte": (g.get("parte") or (1, 1))[0] / 5, "origen": "biblioteca" if g.get("id") else "groq"})
 
     destino = (salida_dir or config.COLA) / f"{id_}.mp4"
     parcial = w / "salida.mp4"  # se arma en la carpeta de trabajo y recién completo pasa a la cola
     eventos = sfx.plan(escenas, inicios, dur)
+    clim = climax(escenas)
+    if clim is not None:  # el corte del adelanto a la historia suena
+        cortes_sfx = [p for p in sfx._archivos() if p.name.lower().startswith("corte_")]
+        if cortes_sfx:
+            eventos.append((ADELANTO - 0.08, random.choice(cortes_sfx), 0.5))
     # la voz con presencia de locutor: sin graves que embarran, comprimida (todas las palabras igual de fuertes) y con brillo
     VOZ = "[1:a]highpass=f=90,equalizer=f=250:t=q:w=1.2:g=-2,equalizer=f=3200:t=q:w=1.5:g=4,equalizer=f=9000:t=q:w=1:g=2,acompressor=threshold=-22dB:ratio=4:attack=4:release=90:makeup=3"
     audio = VOZ + "[a]"
@@ -278,6 +323,6 @@ def _renderizar(g, w, id_, salida_dir):
     if proc.returncode:
         raise RuntimeError((w / "ffmpeg.log").read_text()[-1500:])
     destino.with_suffix(".json").write_text(json.dumps(
-        {k: g.get(k) for k in ("titulo", "descripcion", "hashtags", "parte", "formato", "fondo", "voz", "tema", "hook")}, ensure_ascii=False))
+        {k: g.get(k) for k in ("titulo", "descripcion", "hashtags", "parte", "formato", "fondo", "voz", "tema", "hook", "rasgos")}, ensure_ascii=False))
     shutil.move(str(parcial), str(destino))  # el mp4 aparece en la cola al final: nunca hay videos a medias
     return destino
