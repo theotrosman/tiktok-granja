@@ -696,9 +696,100 @@ def fondo_parkour(t):
     return img
 
 
+# ---------- cálculo: derivadas e integrales que se ven ----------
+def _marco(d, v, col):
+    if "_xy" not in v:
+        _calcular(v)
+    if v["_xy"] is None:
+        return None
+    xs, ys, x0, x1, lo, hi = v["_xy"]
+    L, R, T, B = 100, 600, 300, 800
+    tx = lambda x: L + (x - x0) / (x1 - x0) * (R - L)
+    ty = lambda y: B - (y - lo) / (hi - lo) * (B - T)
+    d.rectangle((L - 26, T - 26, R + 26, B + 26), fill=(8, 8, 14), outline=col, width=4)
+    for k in range(1, 6):
+        d.line((L + k * (R - L) / 6, T, L + k * (R - L) / 6, B), fill=(36, 40, 58), width=1)
+        d.line((L, T + k * (B - T) / 6, R, T + k * (B - T) / 6), fill=(36, 40, 58), width=1)
+    if x0 < 0 < x1:
+        d.line((tx(0), T, tx(0), B), fill=(160, 160, 175), width=3)
+    if lo < 0 < hi:
+        d.line((L, ty(0), R, ty(0)), fill=(160, 160, 175), width=3)
+    return xs, ys, x0, x1, lo, hi, tx, ty, (L, R, T, B)
+
+
+def _expr_chip(d, v, col, tl, prefijo="f(x) = "):
+    e = prefijo + str(v.get("expr", "")).replace("**", "^").replace("*", "·")
+    tam = 38
+    while tam > 20 and ancho_txt(e, tam, "mono") > 520:
+        tam -= 2
+    a = ancho_txt(e, tam, "mono")
+    _barra(d, W / 2 - a / 2 - 22, 196, W / 2 + a / 2 + 22, 262, NEGRO, col, 7)
+    txt(d, (W / 2, 229), e, max(10, int(tam * min(pop(tl / .4), 1.1))), BLANCO, "mono")
+
+
+def esc_tangente(img, d, v, p, tl, col, t, i):
+    m_ = _marco(d, v, col)
+    if m_ is None:
+        return esc_texto_grande(img, d, {"texto": v.get("expr", "?")}, p, tl, col, t, i)
+    xs, ys, x0, x1, lo, hi, tx, ty, (L, R, T, B) = m_
+    ok = np.isfinite(ys)
+    pts = [(tx(xs[j]), ty(ys[j])) for j in range(len(xs)) if ok[j] and T - 60 <= ty(ys[j]) <= B + 60]
+    if len(pts) > 1:
+        linea(d, pts, col, 7)
+    j = min(max(int(6 + suave(p / 0.92) * (len(xs) - 13)), 2), len(xs) - 3)
+    m = (ys[j + 1] - ys[j - 1]) / (xs[j + 1] - xs[j - 1]) if np.isfinite(ys[j - 1]) and np.isfinite(ys[j + 1]) else 0.0
+    xp, yp = xs[j], ys[j]
+    dx = (x1 - x0) * 0.22
+    capa = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    dc = ImageDraw.Draw(capa)
+    cm = ROSA if m > 0.05 else (CIAN if m < -0.05 else BLANCO)
+    dc.line((tx(xp - dx), ty(yp - m * dx), tx(xp + dx), ty(yp + m * dx)), fill=cm, width=8)
+    capa = capa.crop((L - 26, T - 26, R + 26, B + 26))
+    img.paste(capa, (L - 26, T - 26), capa)
+    x, y = tx(xp), ty(yp)
+    if T <= y <= B:
+        d.ellipse((x - 15, y - 15, x + 15, y + 15), fill=BLANCO, outline=NEGRO, width=4)
+    s = f"PENDIENTE = {m:.2f}".replace(".", ",")
+    a = ancho_txt(s, 40) + 44
+    _barra(d, W / 2 - a / 2, 860, W / 2 + a / 2, 936, cm, NEGRO, 8)
+    txt(d, (W / 2, 898), s, 40, NEGRO if cm != BLANCO else NEGRO)
+    _expr_chip(d, v, col, tl)
+
+
+def esc_riemann(img, d, v, p, tl, col, t, i):
+    v.setdefault("xmin", v.get("a", 0))
+    v.setdefault("xmax", v.get("b", 3))
+    m_ = _marco(d, v, col)
+    if m_ is None:
+        return esc_texto_grande(img, d, {"texto": v.get("expr", "?")}, p, tl, col, t, i)
+    xs, ys, x0, x1, lo, hi, tx, ty, (L, R, T, B) = m_
+    a, b = max(_num(v.get("a"), x0), x0), min(_num(v.get("b"), x1), x1)
+    if b <= a:
+        a, b = x0, x1
+    n = int(3 * 2 ** (4 * suave(p / 0.85)))
+    dxr = (b - a) / n
+    base = ty(min(max(0.0, lo), hi))
+    total = 0.0
+    for k in range(n):
+        xa = a + k * dxr
+        h = float(np.interp(xa, xs, np.nan_to_num(ys)))
+        total += h * dxr
+        yt = min(max(ty(h), T), B)
+        d.rectangle((tx(xa), min(yt, base), tx(xa + dxr), max(yt, base)), fill=tuple(int(c * .5) for c in ROSA), outline=ROSA if n < 30 else None, width=2)
+    ok = np.isfinite(ys)
+    pts = [(tx(xs[j]), ty(ys[j])) for j in range(len(xs)) if ok[j] and T - 60 <= ty(ys[j]) <= B + 60]
+    if len(pts) > 1:
+        linea(d, pts, col, 6)
+    for s, y in ((f"{n} RECTÁNGULOS", 850), (f"ÁREA ≈ {total:.2f}".replace(".", ","), 925)):
+        a_ = ancho_txt(s, 38) + 44
+        _barra(d, W / 2 - a_ / 2, y - 38, W / 2 + a_ / 2, y + 38, NEGRO if y == 850 else ACIDO, ACIDO if y == 850 else NEGRO, 7)
+        txt(d, (W / 2, y), s, 38, BLANCO if y == 850 else NEGRO)
+    _expr_chip(d, v, col, tl)
+
+
 ESCENAS = {"texto_grande": esc_texto_grande, "ecuacion": esc_ecuacion, "grafico": esc_grafico,
            "numero": esc_numero, "figura": esc_figura, "lista": esc_lista, "barras": esc_barras, "personas": esc_personas,
-           "simulacion": esc_simulacion, "recta": esc_recta, "flujo": esc_flujo, "circulos": esc_circulos, "reddit": esc_reddit}
+           "simulacion": esc_simulacion, "recta": esc_recta, "flujo": esc_flujo, "circulos": esc_circulos, "reddit": esc_reddit, "tangente": esc_tangente, "riemann": esc_riemann}
 
 
 # ---------- elementos fijos ----------

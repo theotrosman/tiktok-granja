@@ -12,41 +12,37 @@ from . import config
 from .estado import guardar, leer
 
 TEMAS = [
-    "probabilidad: por qué es imposible ganarle al casino y qué pasa con Monty Hall",
-    "la paradoja del cumpleaños y por qué las coincidencias no son magia",
-    "números gigantes: de un millón a un googol y por qué el universo no alcanza para escribirlos",
-    "el infinito: hay infinitos más grandes que otros (el hotel de Hilbert)",
-    "doblar un papel: crecimiento exponencial y por qué llegás a la Luna",
-    "interés compuesto: cómo funcionan las estafas piramidales y las deudas que explotan",
-    "la sucesión de Fibonacci y los patrones que la naturaleza repite sin que nadie se lo pida",
-    "el número pi y por qué nadie logró llegar al final",
-    "teoría de juegos: el dilema del prisionero y por qué traicionar a veces conviene",
-    "las paradojas de Zenón: por qué Aquiles no alcanza a la tortuga y cómo lo resuelven los límites",
-    "criptografía: cómo los números primos protegen tu contraseña",
-    "estadística: cómo te mienten con los gráficos y los promedios",
-    "geometría: por qué las pizzas son redondas y las cajas cuadradas",
-    "el teorema de Bayes: por qué un test positivo no significa que estés enfermo",
-    "combinatoria: cuántas formas hay de mezclar un mazo de cartas (nunca repetiste una)",
-    "logaritmos: cómo medimos terremotos y por qué el sonido se mide raro",
-    "derivadas: la matemática de lo que cambia (y por qué el freno de tu auto la usa)",
-    "integrales: sumar infinitas cosas chiquitas, de áreas raras a la nafta que gastás",
-    "matrices: cómo una imagen o un videojuego son tablas de números",
-    "números complejos: el número que no existe pero hace funcionar tu celular",
-    "el teorema de Pitágoras y las mil formas de demostrarlo",
-    "números primos: por qué los matemáticos están obsesionados con ellos",
-    "el problema del viajante: por qué repartir paquetes eficiente es un infierno matemático",
-    "fractales: figuras infinitas y por qué la costa de un país no tiene largo fijo",
+    "derivadas: qué son de verdad (la pendiente y la velocidad), las reglas básicas y para qué sirven",
+    "integrales: el área bajo la curva, de la suma de Riemann a la regla de Barrow",
+    "límites: acercarse sin llegar, continuidad e indeterminaciones",
+    "ecuaciones de primer grado: despejar la incógnita sin entrar en pánico",
+    "ecuaciones cuadráticas: la fórmula resolvente, el discriminante y la parábola",
+    "sistemas de ecuaciones: dos incógnitas, dos rectas que se cruzan",
+    "funciones: lineal, cuadrática y exponencial, y cómo leer un gráfico",
+    "trigonometría: seno, coseno y el círculo unitario",
+    "logaritmos y exponenciales: por qué crecen tan rápido y para qué sirven los logaritmos",
+    "matrices y álgebra lineal: vectores, transformaciones y determinantes",
+    "probabilidad: casos favorables, independencia y el teorema de Bayes con tests médicos",
+    "estadística: media, mediana, desvío estándar y la campana de Gauss",
+    "números complejos: la raíz de menos uno y para qué sirve",
+    "regla de la cadena, del producto y del cociente: derivar funciones complicadas",
+    "integrales por sustitución y por partes",
+    "polinomios: raíces, factoreo y Ruffini",
+    "inecuaciones y valor absoluto",
+    "series y sucesiones: progresiones y series geométricas",
+    "optimización con derivadas: máximos y mínimos en problemas reales",
+    "ecuaciones diferenciales básicas: cómo se enfría el café y crece una población",
 ]
 VOCES = ["es-UY-MateoNeural", "es-AR-ElenaNeural", "es-UY-ValentinaNeural", "es-MX-JorgeNeural",
          "es-CL-LorenzoNeural", "es-ES-AlvaroNeural", "es-CO-GonzaloNeural", "es-VE-SebastianNeural", "es-US-AlonsoNeural"]
-TIPOS = {"texto_grande", "ecuacion", "grafico", "numero", "figura", "lista", "barras", "personas", "simulacion", "recta", "flujo", "circulos", "reddit"}
-ILUSTRADOS = {"barras", "personas", "simulacion", "recta", "flujo", "circulos", "grafico", "figura", "numero"}
+TIPOS = {"texto_grande", "ecuacion", "grafico", "numero", "figura", "lista", "barras", "personas", "simulacion", "recta", "flujo", "circulos", "reddit", "tangente", "riemann"}
+ILUSTRADOS = {"tangente", "riemann", "barras", "personas", "simulacion", "recta", "flujo", "circulos", "grafico", "figura", "numero"}
 MOODS = {"feliz", "enojado", "loco", "asombrado"}
 
 
 # Formas de enganchar en los primeros segundos. Cada video usa una distinta; el código elige al azar.
 FORMATOS = {
-    "reddit_joda": (4, "FORMATO: HISTORIA ZARPADA Y GIRO. Escenas 1 a 3: una historia estilo foro de internet contada en primera persona, ultrazarpada, absurda y delirante en el tono (ej: 'Mi suegra vendió la casa para comprarle un doctorado a un loro', 'Mi novio me dejó por un triángulo isósceles y se lo bancó mi hermano'), con detalles específicos y escalada, al estilo 'el cachondo de mi hijo hizo tal cosa' (zarpado en lo absurdo y lo escandaloso, no en lo cruel), SIN sexo, violencia real ni discriminación; la escena 1 es el visual 'reddit' con el título de la publicación (máx 110 caracteres, es el hook) y las escenas 2 y 3 continúan la historia (cada una es UNA ORACIÓN COMPLETA de 10 a 14 palabras de narración, con escalada: situación, giro absurdo, desenlace delirante; visual 'texto_grande' de máx 4 palabras con lo más bizarro de esa oración). La historia tiene que sonar a contada por alguien indignado, con detalles específicos y ridículos. Escena 4: la narración es exactamente 'Era joda. Vamos a estudiar un poquito.' con visual texto_grande 'ERA JODA' y reaccion 'JAJA'. Desde ahí: explicás la idea de esta parte en un tono bien bizarro, usando como ejemplo los personajes y números de la historia que acabás de contar (el loro, la casa, etc.)."),
+    "reddit_joda": (4, "FORMATO: HISTORIA ZARPADA Y GIRO. Escenas 1 a 3: una historia estilo foro de internet contada en primera persona, ultrazarpada, absurda y delirante, que NO tiene nada que ver con matemática (ni con números ni con cuentas: es un drama de vecinos, familia, bodas, jefes, mascotas, ex, consorcio...), al estilo 'el cachondo de mi hijo hizo tal cosa' (escandaloso y absurdo, no cruel), SIN sexo, violencia real ni discriminación. La escena 1 es el visual 'reddit' con el título de la publicación (máx 110 caracteres, es el hook). Las escenas 2 y 3 continúan la historia: cada una es UNA ORACIÓN COMPLETA de 10 a 14 palabras de narración, con escalada (situación, giro absurdo, desenlace delirante), contada por alguien indignado y con detalles específicos y ridículos; visual 'texto_grande' de máx 4 palabras con lo más bizarro de esa oración. Escena 4: la narración es exactamente 'Era joda. Vamos a estudiar un poquito.' con visual texto_grande 'ERA JODA' y reaccion 'JAJA'. Desde ahí empieza la clase del tema, que es seria en el contenido y bizarra en el tono; la historia queda atrás (se puede hacer un chiste de vuelta a ella al final)."),
     "pregunta_imposible": (0, "FORMATO: PREGUNTA IMPOSIBLE. Abrí con una pregunta que parece absurda o con trampa y cuya respuesta real es contraintuitiva; dejala sin responder hasta después de la mitad."),
     "te_mintieron": (0, "FORMATO: TE MINTIERON. Abrí diciendo, con total seriedad, que algo que todos creen sobre este tema es mentira, y demostralo con números durante el video."),
     "apuesta": (0, "FORMATO: LA APUESTA. Abrí desafiando al espectador: 'te apuesto que no podés/sabés X'. Dejalo pensar un segundo y después demostrá que perdió, con una cuenta que se vea en pantalla."),
@@ -58,7 +54,7 @@ FORMATOS = {
 }
 PESOS = {"reddit_joda": 4, "pregunta_imposible": 2, "te_mintieron": 2, "apuesta": 2, "pov": 2, "magia": 1, "noticia": 2, "polemica": 2, "confesion": 1}
 
-PLAN = """Sos docente de matemática y armás cursos cortos para TikTok. Dividí el tema en 3 a 5 partes (cada parte es un video de un minuto) para que un alumno aprenda de verdad, de lo más básico a lo aplicado. Cada parte enseña UNA sola idea y se apoya en la anterior. Escribí en {idioma}.
+PLAN = """Sos docente de matemática de secundaria y de universidad (primeros años) y armás cursos cortos para TikTok pensados para estudiantes que rinden estos temas. Dividí el tema en 3 a 5 partes (cada parte es un video de un minuto) para que un alumno aprenda de verdad, de lo más básico a lo aplicado. Cada parte enseña UNA sola idea y se apoya en la anterior. Escribí en {idioma}.
 Respondé SOLO JSON: {{"partes":[{{"titulo":"título corto y llamativo","idea":"qué se aprende en esta parte, en una frase"}}]}}"""
 
 SISTEMA = """Sos el guionista de un canal de TikTok argentino que enseña matemática con animaciones, humor bizarro y lenguaje de barrio. Escribís en {idioma}, como habla la gente en la calle.
@@ -73,6 +69,7 @@ ENGANCHE (sin pasarte, sin mentir): en los primeros tres segundos tiene que habe
 LIKES Y COMENTARIOS (lo que hace que el video viva): (1) una frase corta, filosa y muy citable, que den ganas de repetir o capturar, en el medio del video; (2) algo con lo que el espectador se identifique ('todos hicimos esto'); (3) UN solo gancho para comentar al final, binario o con número, para que contestar sea facilísimo ('¿A o B? Comentá la letra', 'Escribí el resultado, el primero que acierta gana mi respeto'); (4) una línea para compartir ('mandáselo al que dice que no sirve para nada'). Sin mendigar likes y sin trampas: nada de decir 'seguime o no te lo cuento'.
 RITMO: nunca estático. 11 a 14 escenas de 2 a 4 segundos cada una (máximo 14 palabras de narración por escena); 120 a 160 palabras de narración en total, el video dura menos de un minuto. Frases cortas y cortantes. Cambio visual en cada escena. Alterná los tipos de visual y no repitas el mismo dos veces seguidas. IMPORTANTE: los visuales tienen que MOSTRAR el tema (barras que crecen, personitas, dados simulados, rectas, flujos, círculos), no solo repetir texto: usá 'texto_grande' como máximo 3 veces en todo el video, el resto tienen que ser ilustraciones del concepto que se está diciendo en esa escena. Poné 'reaccion' (sticker gritón de 1 a 2 palabras como BOOM, ¿QUÉ?, NOOO, PA!, CARAJO) en una de cada dos escenas, en las que caiga el remate del chiste.
 NARRACIÓN: es texto para leer en voz alta. SIN símbolos matemáticos, sin ^, sin llaves, sin signos igual; escribí 'x al cuadrado', 'dos más tres', 'raíz de nueve'. Los números van con letras (en los visuales, en cambio, con cifras). Sin emojis ni hashtags.
+QUÉ VISUAL USAR: el visual de cada escena tiene que ser lo que se está explicando, en lenguaje de imagen. Derivadas → 'tangente' y 'grafico'. Integrales → 'riemann' y 'grafico'. Funciones, ecuaciones y parábolas → 'grafico'. Sistemas de ecuaciones → 'grafico' (dos rectas, una escena por recta). Ecuaciones de despeje → 'ecuacion' paso a paso. Probabilidad → 'simulacion' y 'personas'. Estadística → 'barras' y 'recta'. Trigonometría → 'figura' (círculo/triángulo) y 'grafico' con sin/cos. Comparaciones de tamaño → 'circulos'. Procesos → 'flujo'. Que alguien que no sabe nada entienda mirando solo las imágenes.
 MATEMÁTICA: 100% correcta. Verificá cada cuenta.
 VISUALES (uno por escena, en "visual"):
 - {{"tipo":"texto_grande","texto":"máx 6 palabras"}}
@@ -87,6 +84,8 @@ VISUALES (uno por escena, en "visual"):
 - {{"tipo":"recta","min":0,"max":100,"puntos":[{{"nombre":"mediana","x":20}},{{"nombre":"promedio","x":62}}]}}  (recta numérica con 2 a 4 puntos que caen: ubicar números, infinito, intervalos)
 - {{"tipo":"flujo","pasos":["Elegí dos primos","Multiplicalos","Publicá el resultado"]}}  (2 a 4 pasos de máx 18 caracteres conectados por flechas: procesos y algoritmos)
 - {{"tipo":"circulos","items":[{{"nombre":"Vos","valor":1}},{{"nombre":"Universo","valor":900}}]}}  (2 o 3 círculos con área proporcional al valor: escalas, números gigantes, comparaciones)
+- {{"tipo":"tangente","expr":"x**2","xmin":-3,"xmax":3}}  (la curva con un punto que la recorre y su recta tangente con la PENDIENTE en vivo: obligatorio para explicar derivadas, velocidad instantánea, máximos y mínimos)
+- {{"tipo":"riemann","expr":"x**2","xmin":0,"xmax":3,"a":0,"b":3}}  (el área bajo la curva entre a y b se llena de rectángulos cada vez más finos y muestra el área aproximada: obligatorio para explicar integrales)
 - {{"tipo":"reddit","sub":"r/HistoriasZarpadas","titulo":"título de la publicación"}}  (tarjeta de publicación de foro; solo para el formato de historia)
 Cada escena lleva "mood": feliz, enojado, loco o asombrado (la cara del profe), "narracion", y opcionalmente "reaccion".
 Respondé SOLO JSON: {{"titulo":"título del video","descripcion":"descripción para TikTok, máx 80 caracteres: una pregunta o un dato incompleto que dé curiosidad, sin hashtags","resumen":"qué se enseñó, una frase","hashtags":["5 sin #, incluí matematica y argentina"],"escenas":[...]}}"""
@@ -167,6 +166,8 @@ def _valido(v):
         if t == "recta":
             pts = v.get("puntos") if isinstance(v.get("puntos"), list) else []
             return float(v.get("max")) > float(v.get("min")) and len(pts) >= 1 and all(isinstance(a, dict) and float(a.get("x")) == float(a.get("x")) for a in pts)
+        if t in ("tangente", "riemann"):
+            return isinstance(v.get("expr"), str) and 0 < len(v["expr"]) <= 40 and float(v.get("xmax", 1)) > float(v.get("xmin", 0))
         if t == "flujo":
             return isinstance(v.get("pasos"), list) and len(v["pasos"]) >= 2
         if t == "reddit":
