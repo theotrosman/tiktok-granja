@@ -65,6 +65,12 @@ SEGUIR = [
     "Seguime, que el intendente ya firmó otro decreto.",
     "Si te sirvió, seguime: hay un pueblo entero que no sabe matemática.",
 ]
+GUARDAR = [
+    "Guardalo para el parcial y seguime, que vienen más trucos.",
+    "Guardá este video, que en el parcial no te vas a acordar. Y seguime.",
+    "Mandáselo al que siempre se olvida esto. Y seguime para el próximo truco.",
+    "Guardalo. Seguime. Aprobá. En ese orden.",
+]
 SEGUIR_SERIE = [
     "La parte {k} ya está en mi perfil. Seguime para no perder la que sigue.",
     "Seguime: en la parte {k} se pone peor.",
@@ -83,12 +89,27 @@ def agregar_seguir(escenas, g):
         return escenas
     r = random.Random(str(g.get("id") or g.get("titulo")))
     k, n = g.get("parte") or (1, 1)
-    frase = r.choice(SEGUIR_SERIE).format(k=k + 1) if k < n else r.choice(SEGUIR)
+    frase = r.choice(GUARDAR) if es_truco(escenas) else (r.choice(SEGUIR_SERIE).format(k=k + 1) if k < n else r.choice(SEGUIR))
     cielo = next(((e.get("visual") or {}).get("cielo") for e in reversed(escenas) if (e.get("visual") or {}).get("tipo") == "pueblo3d"), "dia")
     nueva = {"narracion": frase, "mood": "feliz", "reaccion": None, "habla": None, "seguir": True,
              "visual": {"tipo": "pueblo3d", "cielo": cielo or "dia", "camara": ["primer"], "accion": "saluda",
                         "personajes": [{"x": 0, "z": 1, "accion": "saluda", "quien": "yo"}]}}
     return escenas[:-1] + [nueva] + escenas[-1:]
+
+
+TRUCO_VISUAL = {"mnemo", "ronda", "tabla_di", "sarrus", "escalera"}
+
+
+def es_truco(escenas):
+    return any((e.get("visual") or {}).get("tipo") in TRUCO_VISUAL for e in escenas)
+
+
+def adelanto_truco(escenas):
+    """En un video de truco, el gancho es el truco mismo: el arranque muestra el truco ya armado (la última escena de
+    truco, que es la más completa) con el cartel GUARDÁ ESTE TRUCO. Lo que se guarda es lo que más empuja TikTok."""
+    ks = [k for k, e in enumerate(escenas[:-1]) if k > 0 and (e.get("visual") or {}).get("tipo") in TRUCO_VISUAL]
+    completos = [k for k in ks if any((escenas[k].get("visual") or {}).get(c) for c in ("resultado", "det"))]
+    return (completos or ks or [None])[0 if not completos else -1]
 
 
 def climax(escenas):
@@ -310,7 +331,14 @@ def _renderizar(g, w, id_, salida_dir):
             pass
     an = Animador(escenas, inicios, dur, palabras, config.NOMBRE_CANAL, g.get("parte"), config.MARCA if estilo["marca"] else None,
                   fondo, lector, portada(g) if estilo["portada"] else None, estilo)
-    an.adelanto = climax(escenas)
+    for e in escenas:  # el desafío final con 3 segundos de cuenta: 5 era tiempo muerto justo donde el video puede dar la vuelta
+        v = e.get("visual") or {}
+        if v.get("tipo") == "cuenta" and int(v.get("desde") or 5) > 3:
+            e["visual"] = dict(v, desde=3)
+    truco = adelanto_truco(escenas)
+    an.adelanto = truco if truco is not None else climax(escenas)
+    an.cartel_adelanto = "GUARDÁ ESTE TRUCO" if truco is not None else "ESTO TERMINA MAL"
+    g["es_truco"] = truco is not None
     from . import red
     g["rasgos"] = red.rasgos(escenas, inicios, dur, estilo, an.adelanto,
                              {"formato": g.get("formato") or "biblioteca", "voz": g.get("voz") or config.VOZ_NARRADOR, "fondo": fondo,
@@ -319,7 +347,7 @@ def _renderizar(g, w, id_, salida_dir):
     destino = (salida_dir or config.COLA) / f"{id_}.mp4"
     parcial = w / "salida.mp4"  # se arma en la carpeta de trabajo y recién completo pasa a la cola
     eventos = sfx.plan(escenas, inicios, dur)
-    clim = climax(escenas)
+    clim = an.adelanto
     if clim is not None:  # el corte del adelanto a la historia suena
         cortes_sfx = [p for p in sfx._archivos() if p.name.lower().startswith("corte_")]
         if cortes_sfx:
@@ -360,6 +388,6 @@ def _renderizar(g, w, id_, salida_dir):
     if proc.returncode:
         raise RuntimeError((w / "ffmpeg.log").read_text()[-1500:])
     destino.with_suffix(".json").write_text(json.dumps(
-        {k: g.get(k) for k in ("titulo", "descripcion", "hashtags", "parte", "formato", "fondo", "voz", "tema", "hook", "rasgos")}, ensure_ascii=False))
+        {k: g.get(k) for k in ("titulo", "descripcion", "hashtags", "parte", "formato", "fondo", "voz", "tema", "hook", "rasgos", "es_truco")}, ensure_ascii=False))
     shutil.move(str(parcial), str(destino))  # el mp4 aparece en la cola al final: nunca hay videos a medias
     return destino

@@ -1014,7 +1014,7 @@ def esc_ronda(img, d, v, p, tl, col, t, i):
     """Ciclo que se repite (sen → cos → −sen → −cos): los pasos en círculo y una flecha que gira de uno al otro."""
     its = [str(x)[:10] for x in v.get("items", [])][:6] or ["?"]
     n = len(its)
-    cx, cy, R = W / 2, 560, 200
+    cx, cy, R = W / 2, 610, 190
     act = int(tl * 1.4) % n
     for k in range(n):  # flechas curvas entre pasos, por afuera del círculo
         a0, a1 = -math.pi / 2 + 2 * math.pi * k / n + 0.38, -math.pi / 2 + 2 * math.pi * (k + 1) / n - 0.38
@@ -1238,6 +1238,7 @@ class Animador:
         self.starts = sorted(w["t"] for w in palabras)
         self.marca = _capa_marca(marca) if marca else None
         self._primero = None
+        self.cartel_adelanto = "ESTO TERMINA MAL"
         self.adelanto = None  # índice de la escena que se muestra de adelanto en el arranque (lo pone render)
 
     def _inicio_turno(self, i):
@@ -1283,6 +1284,8 @@ class Animador:
             dur_c = fin - ini
             tl = dur_c * 0.45 + t * 0.9  # el pico de la acción
             p = c01(tl / max(0.1, dur_c))
+            if self.cartel_adelanto != "ESTO TERMINA MAL":  # truco: se muestra ya armado entero
+                p, tl = 0.97 + 0.02 * c01(t / 1.5), dur_c * 0.97 + t
         elif self.adelanto is not None and i == 0:
             tl = t - 1.5  # la historia arranca recién después del adelanto: golpe de cámara al cortar
         col = ACENTOS[(i + self.estilo.get("acentos", 0)) % 4]
@@ -1323,9 +1326,12 @@ class Animador:
         if adelanto:  # cartel del adelanto, debajo del título
             q = pop(t / 0.25)
             dd = ImageDraw.Draw(img)
-            a = ancho_txt("ESTO TERMINA MAL", 46) + 44
-            _barra(dd, W / 2 - a / 2, 560, W / 2 + a / 2, 628, ROSA, NEGRO, 8)
-            txt(dd, (W / 2, 594), "ESTO TERMINA MAL", max(10, int(46 * min(q, 1.06))), BLANCO)
+            cartel = self.cartel_adelanto
+            fondo_c = ROSA if cartel == "ESTO TERMINA MAL" else ACIDO
+            a = ancho_txt(cartel, 46) + 44
+            yc = 560 if cartel == "ESTO TERMINA MAL" else 1010  # el del truco va abajo, para no tapar el truco
+            _barra(dd, W / 2 - a / 2, yc, W / 2 + a / 2, yc + 68, fondo_c, NEGRO, 8)
+            txt(dd, (W / 2, yc + 34), cartel, max(10, int(46 * min(q, 1.06))), BLANCO if fondo_c == ROSA else NEGRO)
         fin_portada = 1.5 if self.adelanto is not None else 3.2
         if self.portada and t < fin_portada:  # título de portada: completo desde el cuadro 0 (miniatura) y después se va
             # completo desde el cuadro 0 (TikTok lo usa de miniatura en el perfil), con un latido para que no esté quieto
