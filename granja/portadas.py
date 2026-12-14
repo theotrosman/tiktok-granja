@@ -231,8 +231,8 @@ def poner(ruta, meta):
         salida = Path(tmp) / "con_portada.mp4"
         cmd = [FFMPEG, "-y", "-hide_banner", "-loglevel", "error", "-i", str(ruta), "-i", str(tapa),
                "-filter_complex", f"[1:v]format=rgba[c];[0:v][c]overlay=0:0:enable='lt(t,{DURA})'[v]",
-               "-map", "[v]", "-map", "0:a?", "-c:v", "libx264", "-preset", "veryfast", "-crf", "21", "-maxrate", "5M",
-               "-bufsize", "10M", "-pix_fmt", "yuv420p", "-c:a", "copy", "-movflags", "+faststart", str(salida)]
+               "-map", "[v]", "-map", "0:a?", "-c:v", "libx264", "-preset", "veryfast", "-crf", "23", "-maxrate", "4M",
+               "-bufsize", "8M", "-pix_fmt", "yuv420p", "-c:a", "copy", "-movflags", "+faststart", str(salida)]
         r = subprocess.run(cmd, capture_output=True, text=True)
         if r.returncode or not salida.exists() or _duracion(salida) < dur - 0.3:
             print(f"[portada] falló en {ruta.name}: {r.stderr[-300:]}")
