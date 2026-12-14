@@ -968,9 +968,164 @@ def esc_pueblo3d(img, d, v, p, tl, col, t, i):
         txt(d, (W / 2, 456), s_, max(10, int(110 * min(q, 1.1))), BLANCO, "negra", borde=9, borde_col=NEGRO)
 
 
+# ---------- visuales de TRUCOS para memorizar ----------
+def _chip(d, cx, cy, s, tam, fondo, letra, sombra=NEGRO, pad=18, maximo=600):
+    tam = max(12, int(tam))
+    while tam > 16 and ancho_txt(s, tam) > maximo:
+        tam -= 2
+    a = ancho_txt(s, tam) + 2 * pad
+    _barra(d, cx - a / 2, cy - tam * 0.75, cx + a / 2, cy + tam * 0.75, fondo, sombra, 7)
+    txt(d, (cx, cy), s, tam, letra)
+    return a
+
+
+def _flecha(d, x0, y0, x1, y1, c, w=6):
+    d.line((x0, y0, x1, y1), fill=c, width=w)
+    ang = math.atan2(y1 - y0, x1 - x0)
+    pts = [(x1, y1), (x1 - 22 * math.cos(ang - 0.45), y1 - 22 * math.sin(ang - 0.45)), (x1 - 22 * math.cos(ang + 0.45), y1 - 22 * math.sin(ang + 0.45))]
+    d.polygon(pts, fill=c)
+
+
+def esc_mnemo(img, d, v, p, tl, col, t, i):
+    """La frase para memorizar, pedazo por pedazo: cada palabra se ilumina y debajo aparece el pedazo de fórmula que
+    representa. Al final, la fórmula entera armada."""
+    pares = [(str(a[0])[:22], str(a[1])[:16]) for a in v.get("pares", []) if isinstance(a, (list, tuple)) and len(a) == 2][:5]
+    n = max(1, len(pares))
+    y0, paso = 300, min(96, 470 // n)
+    for k, (pal, pieza) in enumerate(pares):
+        q = pop((p * 1.25 - k / n) / 0.12)
+        if q < 0.3:  # entra ya legible (nada de letras diminutas)
+            continue
+        q = 0.8 + 0.2 * min(q, 1.1)
+        y = y0 + k * paso
+        c = ACENTOS[k % 4]
+        on = int(p * 1.25 * n) == k
+        _chip(d, 205, y, pal.upper(), int(34 * min(q, 1.08) * (1.06 if on else 1)), c if on else NEGRO, NEGRO if on else c, maximo=320)
+        if q > 0.5:
+            _flecha(d, 385, y, 440, y, BLANCO, 5)
+            _chip(d, 560, y, pieza, int(38 * min(q, 1.06)), BLANCO, NEGRO, c, maximo=230)
+    formula = str(v.get("formula", ""))
+    if formula and p > 0.8:
+        q = pop((p - 0.8) / 0.1)
+        _chip(d, W / 2, y0 + n * paso + 40, formula, int(42 * min(q, 1.06)), ACIDO, NEGRO, ROSA, maximo=640)
+
+
+def esc_ronda(img, d, v, p, tl, col, t, i):
+    """Ciclo que se repite (sen → cos → −sen → −cos): los pasos en círculo y una flecha que gira de uno al otro."""
+    its = [str(x)[:10] for x in v.get("items", [])][:6] or ["?"]
+    n = len(its)
+    cx, cy, R = W / 2, 560, 200
+    act = int(tl * 1.4) % n
+    for k in range(n):  # flechas curvas entre pasos, por afuera del círculo
+        a0, a1 = -math.pi / 2 + 2 * math.pi * k / n + 0.38, -math.pi / 2 + 2 * math.pi * (k + 1) / n - 0.38
+        c = ACIDO if k == act else (110, 110, 125)
+        w = 8 if k == act else 5
+        pts = [(cx + (R + 28) * math.cos(a0 + (a1 - a0) * j / 16), cy + (R + 28) * math.sin(a0 + (a1 - a0) * j / 16)) for j in range(17)]
+        d.line(pts, fill=c, width=w, joint="curve")
+        _flecha(d, pts[-3][0], pts[-3][1], pts[-1][0], pts[-1][1], c, w)
+        if v.get("etiqueta") and k == act:
+            m = (a0 + a1) / 2
+            txt(d, (cx + (R + 70) * math.cos(m), cy + (R + 70) * math.sin(m)), str(v["etiqueta"])[:10], 26, NEGRO, borde=6, borde_col=ACIDO)
+    for k, s in enumerate(its):
+        a = -math.pi / 2 + 2 * math.pi * k / n
+        x, y = cx + R * math.cos(a), cy + R * math.sin(a)
+        on = k == (act + 1) % n if tl > 0.3 else k == 0
+        q = pop((p * 4 - k * 0.3) / 0.4)
+        if q > 0:
+            _chip(d, x, y, s, int(44 * min(q, 1.06) * (1.15 if on else 1)), ACENTOS[k % 4] if on else NEGRO, NEGRO if on else ACENTOS[k % 4])
+    if v.get("centro"):
+        txt(d, (cx, cy), str(v["centro"])[:14], 34, BLANCO, borde=6)
+
+
+def esc_tabla_di(img, d, v, p, tl, col, t, i):
+    """Integración tabular: columna D (derivás hasta cero) y columna I (integrás), con flechas en diagonal y signos
+    alternados que se dibujan de a una."""
+    D = [str(x)[:8] for x in v.get("d", [])][:5]
+    I = [str(x)[:8] for x in v.get("i", [])][:5]
+    n = min(len(D), len(I))
+    xd, xi, y0, paso = 200, 520, 330, 88
+    _chip(d, xd, y0 - 70, "D", 40, ROSA, NEGRO)
+    _chip(d, xi, y0 - 70, "I", 40, CIAN, NEGRO)
+    for k in range(n):
+        q = pop((p * 3 - k * 0.35) / 0.3)
+        if q <= 0:
+            continue
+        _chip(d, xd, y0 + k * paso, D[k], int(38 * min(q, 1.06)), BLANCO, NEGRO, ROSA, maximo=220)
+        _chip(d, xi, y0 + k * paso, I[k], int(38 * min(q, 1.06)), BLANCO, NEGRO, CIAN, maximo=220)
+    for k in range(n - 1):
+        q = c01((p - 0.35 - k * 0.12) / 0.12)
+        if q <= 0 or D[k].strip() == "0":
+            continue
+        x0, y0_ = xd + 70, y0 + k * paso + 10
+        x1, y1 = xd + 70 + (xi - xd - 140) * q, y0 + k * paso + 10 + (paso - 20) * q
+        _flecha(d, x0, y0_, x1, y1, ACIDO, 6)
+        signo = "+" if k % 2 == 0 else "−"
+        txt(d, ((xd + xi) / 2 - 18, y0 + k * paso + paso / 2 - 6), signo, 50, ACIDO if signo == "+" else ROSA, borde=6)
+    res = str(v.get("resultado", ""))
+    if res and p > 0.82:
+        _chip(d, W / 2, y0 + n * paso + 30, res, int(36 * min(pop((p - 0.82) / 0.1), 1.06)), ACIDO, NEGRO, ROSA, maximo=660)
+
+
+def esc_sarrus(img, d, v, p, tl, col, t, i):
+    """Regla de Sarrus: la matriz con las dos primeras columnas copiadas; primero bajan las diagonales que suman
+    (verde), después suben las que restan (rosa); al final, el determinante."""
+    m = v.get("m") or [[1, 2, 3], [0, 1, 4], [5, 6, 0]]
+    m = [[str(x) for x in fila[:3]] for fila in m[:3]]
+    ext = [fila + fila[:2] for fila in m]
+    x0, y0, dx, dy = 150, 360, 105, 100
+    for r in range(3):
+        for c in range(5):
+            copia = c >= 3
+            q = pop((p * 4 - (c * 0.15 if copia else 0)) / 0.3)
+            if q > 0:
+                txt(d, (x0 + c * dx, y0 + r * dy), ext[r][c], int(52 * min(q, 1.06)), (150, 150, 160) if copia else BLANCO, borde=6)
+    d.line((x0 + 2.5 * dx, y0 - 50, x0 + 2.5 * dx, y0 + 2 * dy + 50), fill=(150, 150, 160), width=3)
+    for k in range(3):  # bajan: suman
+        q = c01((p - 0.25 - k * 0.07) / 0.1)
+        if q > 0:
+            xa, ya = x0 + k * dx - 30, y0 - 35
+            d.line((xa, ya, xa + (2 * dx + 60) * q, ya + (2 * dy + 70) * q), fill=ACIDO, width=8)
+    for k in range(3):  # suben: restan
+        q = c01((p - 0.5 - k * 0.07) / 0.1)
+        if q > 0:
+            xa, ya = x0 + k * dx - 30, y0 + 2 * dy + 35
+            d.line((xa, ya, xa + (2 * dx + 60) * q, ya - (2 * dy + 70) * q), fill=ROSA, width=8)
+    if p > 0.3:
+        _chip(d, 170, y0 + 2 * dy + 110, "BAJAN +", 32, ACIDO, NEGRO)
+    if p > 0.55:
+        _chip(d, 550, y0 + 2 * dy + 110, "SUBEN −", 32, ROSA, NEGRO)
+    if v.get("det") and p > 0.8:
+        _chip(d, W / 2, y0 - 110, str(v["det"])[:22], int(42 * min(pop((p - 0.8) / 0.1), 1.06)), BLANCO, NEGRO, ACIDO)
+
+
+def esc_escalera(img, d, v, p, tl, col, t, i):
+    """Escalera que sube escalón por escalón: arriba de cada uno su valor, abajo su etiqueta (ángulos)."""
+    esc = [str(x)[:8] for x in v.get("escalones", [])][:6] or ["?"]
+    abajo = [str(x)[:6] for x in v.get("abajo", [])]
+    n = len(esc)
+    ancho = 600 / n
+    base = 790
+    for k, s in enumerate(esc):
+        q = c01((p * 1.6 - k / n) / 0.15)
+        if q <= 0:
+            continue
+        h = 70 + k * 85
+        x = 60 + k * ancho
+        c = ACENTOS[k % 4]
+        y_top = base - h * pop(q)
+        _barra(d, x + 4, y_top, x + ancho - 4, base, c, NEGRO, 7)
+        txt(d, (x + ancho / 2, y_top - 36), s, 34, BLANCO, borde=6)
+        if k < len(abajo):
+            txt(d, (x + ancho / 2, base + 34), abajo[k], 30, c, borde=5)
+    k = min(n - 1, int(p * 1.6 * n))
+    bx = 60 + k * ancho + ancho / 2
+    by = base - (70 + k * 85) - 90 - 8 * abs(math.sin(t * 8))
+    d.ellipse((bx - 16, by - 16, bx + 16, by + 16), fill=ACIDO, outline=NEGRO, width=4)  # la pelotita que sube los escalones
+
+
 ESCENAS = {"texto_grande": esc_texto_grande, "ecuacion": esc_ecuacion, "grafico": esc_grafico,
            "numero": esc_numero, "figura": esc_figura, "lista": esc_lista, "barras": esc_barras, "personas": esc_personas,
-           "simulacion": esc_simulacion, "recta": esc_recta, "flujo": esc_flujo, "circulos": esc_circulos, "reddit": esc_reddit, "pueblo3d": esc_pueblo3d, "aldea": esc_aldea, "cuenta": esc_cuenta, "tangente": esc_tangente, "riemann": esc_riemann}
+           "simulacion": esc_simulacion, "recta": esc_recta, "flujo": esc_flujo, "circulos": esc_circulos, "reddit": esc_reddit, "pueblo3d": esc_pueblo3d, "aldea": esc_aldea, "cuenta": esc_cuenta, "tangente": esc_tangente, "riemann": esc_riemann, "mnemo": esc_mnemo, "ronda": esc_ronda, "tabla_di": esc_tabla_di, "sarrus": esc_sarrus, "escalera": esc_escalera}
 
 
 # ---------- elementos fijos ----------

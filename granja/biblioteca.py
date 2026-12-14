@@ -64,7 +64,7 @@ def curso(tema, tags, partes):
     for k, (titulo, gancho, escenas) in enumerate(partes, 1):
         out.append({"id": f"{tema}-{k}", "titulo": titulo, "descripcion": descripcion(k, n, gancho), "hashtags": ["enestepueblo"] + tags + ["matematica", "aprendeentiktok"],
                     "parte": (k, n), "tema": tema, "hook": gancho, "formato": "biblioteca", "escenas": escenas,
-                    "voz": ["es-MX-JorgeNeural", "es-UY-MateoNeural", "es-ES-AlvaroNeural", "es-CO-GonzaloNeural"][k % 4], "velocidad": "+20%", "tono": "+0Hz"})
+                    "voz": ["es-AR-TomasNeural", "es-UY-MateoNeural", "es-CO-GonzaloNeural", "es-US-AlonsoNeural"][k % 4], "velocidad": "+20%", "tono": "+0Hz"})
     return out
 
 
@@ -586,6 +586,8 @@ GUIONES = (
     ]),
 )
 LISTA = [g for c in GUIONES for g in c]
+from .trucos import LISTA as _TRUCOS  # noqa: E402  (cursos de trucos para memorizar, ver granja/trucos.py)
+LISTA += _TRUCOS
 
 
 def _hechos():
@@ -605,6 +607,12 @@ def siguiente():
     # de cada curso, solo la parte que sigue (el orden de las partes se respeta); la red elige entre esos cursos
     from . import red
     siguientes = list({g["tema"]: g for g in reversed(p)}.values())
+    from .guion_mate import nivel, nivel_que_toca
+    quiero = nivel_que_toca()  # mezcla: 2 de facu por cada 1 de secundario
+    siguientes = [g for g in siguientes if nivel(g["tema"]) == quiero] or siguientes
+    trucos = [g for g in siguientes if g["tema"].startswith("trucos")]
+    if trucos and random.random() < 0.6:  # los trucos para memorizar van primero: es lo que la gente se lleva al parcial
+        siguientes = trucos
     g = dict(red.elegir(siguientes, lambda x: red.rasgos(x["escenas"], extra={"formato": "biblioteca", "origen": "biblioteca"})) or p[0])
     g["fondo"] = "clip" if render.clips_de_fondo() else "formulas"
     ruta = render.renderizar(g)

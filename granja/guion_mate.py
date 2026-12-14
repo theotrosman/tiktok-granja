@@ -33,11 +33,50 @@ TEMAS = [
     "series y sucesiones: progresiones y series geométricas",
     "optimización con derivadas: máximos y mínimos en problemas reales",
     "ecuaciones diferenciales básicas: cómo se enfría el café y crece una población",
+    # más facu
+    "regla de L'Hôpital: cero sobre cero e infinito sobre infinito",
+    "definición épsilon-delta de límite: qué significa 'acercarse' de verdad",
+    "teorema de Bolzano y del valor intermedio: por qué una ecuación tiene raíz sin resolverla",
+    "teorema del valor medio de Lagrange: el radar que te multa sin verte pasar",
+    "integrales impropias: áreas infinitas que dan un número (la trompeta de Gabriel)",
+    "series infinitas: la serie armónica diverge y la geométrica converge",
+    "autovalores y autovectores: las direcciones que una matriz no gira",
+    "determinantes: cuánto estira el área una transformación lineal",
+    "derivadas parciales y gradiente: hacia dónde sube más rápido una montaña",
+    "multiplicadores de Lagrange: optimizar con una restricción",
+    "integrales dobles: volumen bajo una superficie",
+    "esperanza matemática y varianza: por qué el casino siempre gana",
+    "distribución normal y teorema central del límite",
+    "cadenas de Markov: predecir el clima con una matriz",
+    "aritmética modular y RSA: cómo se encriptan los mensajes",
+    "inducción matemática: el efecto dominó de las demostraciones",
+    "conjuntos infinitos de Cantor: hay infinitos más grandes que otros",
+    "series de Fourier: cualquier sonido es una suma de senos",
+    "transformada de Laplace: convertir ecuaciones diferenciales en álgebra",
+    "grafos: el problema de los puentes de Königsberg y el camino más corto",
 ]
+
+# mezcla: de cada tres videos, dos de facu y uno de secundario (el de secundario también trae gente)
+_SECUNDARIO = ("ecuaciones de primer grado", "ecuaciones cuadráticas", "sistemas de ecuaciones", "funciones:", "función lineal",
+               "trigonometría", "logaritmos", "exponenciales", "estadística", "polinomios", "inecuaciones", "pitágoras",
+               "probabilidad", "porcentajes", "cuadráticas", "fracciones", "regla de tres", "notación científica",
+               "interés compuesto", "círculo", "combinatoria")
+
+
+def nivel(tema):
+    t = str(tema or "").strip().lower()
+    if t == "ecuaciones" or any(t.startswith(s) for s in _SECUNDARIO):
+        return "secundario"
+    return "facu"
+
+
+def nivel_que_toca():
+    """'secundario' una de cada tres veces; el resto, facu."""
+    return "secundario" if random.random() < 1 / 3 else "facu"
 # voces del narrador (las del elenco quedan reservadas para los personajes: ver voz.ELENCO)
 VOCES = ["es-AR-TomasNeural", "es-UY-MateoNeural", "es-AR-ElenaNeural", "es-UY-ValentinaNeural", "es-CO-GonzaloNeural", "es-US-AlonsoNeural"]
-TIPOS = {"texto_grande", "ecuacion", "grafico", "numero", "figura", "lista", "barras", "personas", "simulacion", "recta", "flujo", "circulos", "reddit", "tangente", "riemann", "aldea", "cuenta", "pueblo3d"}
-ILUSTRADOS = {"tangente", "riemann", "barras", "personas", "simulacion", "recta", "flujo", "circulos", "grafico", "figura", "numero"}
+TIPOS = {"texto_grande", "ecuacion", "grafico", "numero", "figura", "lista", "barras", "personas", "simulacion", "recta", "flujo", "circulos", "reddit", "tangente", "riemann", "aldea", "cuenta", "pueblo3d", "mnemo", "ronda", "tabla_di", "sarrus", "escalera"}
+ILUSTRADOS = {"tangente", "riemann", "barras", "personas", "simulacion", "recta", "flujo", "circulos", "grafico", "figura", "numero", "mnemo", "ronda", "tabla_di", "sarrus", "escalera"}
 MOODS = {"feliz", "enojado", "loco", "asombrado"}
 HABLAN = {"economista", "abogado", "seguro", "intendente"}
 GROSERIAS = re.compile(r"pelotud|put[ao]|mierda|carajo|boludo|forro|concha|hdp|culo|garcha|choto", re.I)
@@ -59,10 +98,34 @@ FORMATOS = {
     "magia": (0, "FORMATO: TRUCO DE MAGIA. Abrí con 'pensá un número, no me lo digas' y un truco matemático que lo adivina; recién en la segunda mitad revelás por qué funciona (ahí está la clase)."),
     "noticia": (0, "FORMATO: NOTICIA URGENTE. Abrí como un noticiero dramático: 'URGENTE: científicos confirman que...' con un hecho matemático real que suena a locura; después explicás cómo se sabe."),
     "polemica": (0, "FORMATO: TOMA POLÉMICA. Abrí con una afirmación matemática verdadera que suena a herejía y que va a generar peleas en los comentarios; la defendés con pruebas. Cerrá pidiendo que elijan bando."),
+    "truco": (0, "FORMATO: TRUCO PARA MEMORIZAR (lo que la gente se guarda y usa en el parcial). Hook: el problema concreto ('nunca te acordás la fórmula de partes', 'el economista integró mal y quebró el pueblo'). La historia del elenco CREA la necesidad del truco: un personaje lo hace mal (el error clásico), y el truco aparece escrito en un 'cartel' del pueblo y se muestra con un visual de truco ('mnemo' para frases y siglas, 'ronda' para ciclos, 'tabla_di' para integración tabular, 'sarrus' para determinantes, 'escalera' para valores que suben). Después se aplica UNA vez a un ejemplo real paso a paso, y el desafío es usar el truco. Usá SOLO trucos que sean correctos; si no estás seguro, elegí uno de 'trucos_verificados'. Nada de explicar por arriba: el truco tiene que quedar entendido y listo para usar."),
     "confesion": (0, "FORMATO: CONFESIÓN. Abrí con 'confieso que...' algo ridículo y personal relacionado con este tema, y de ahí pasás a la clase como si te estuvieras justificando."),
 }
 
-PLAN = """Sos docente de matemática de secundaria y de universidad (primeros años) y armás cursos cortos para TikTok pensados para estudiantes que rinden estos temas. Dividí el tema en 3 a 5 partes (cada parte es un video de un minuto) para que un alumno aprenda de verdad, de lo más básico a lo aplicado. Cada parte enseña UNA sola idea y se apoya en la anterior. Escribí en {idioma}.
+TRUCOS = [
+    "Integración por partes: 'Un día vi una vaca sin cola vestida de uniforme' = ∫u dv = u·v − ∫v du",
+    "Elegir la u en partes: ALPES (Arcos, Logaritmos, Potencias, Exponenciales, Senos): la u es la que aparece primero",
+    "Integración tabular (D/I): derivás una columna hasta cero, integrás la otra, multiplicás en diagonal con signos + − + −",
+    "Derivadas trigonométricas: ronda sen → cos → −sen → −cos → sen (cada paso es derivar; integrar es girar al revés)",
+    "Derivada n-ésima de seno: n dividido 4; el resto dice en qué paso de la ronda caés",
+    "Regla del cociente: el de arriba se deriva primero: (f'·g − f·g') / g²",
+    "Regla del producto: por turnos, uno se deriva y el otro espera: f'·g + f·g'",
+    "Regla de la cadena: de afuera hacia adentro, como una cebolla: derivás la de afuera sin tocar la de adentro y multiplicás por la derivada de la de adentro",
+    "Límite al infinito de un cociente de polinomios: manda el grado (más grado arriba → ∞, más abajo → 0, empate → cociente de coeficientes principales)",
+    "L'Hôpital: solo con 0/0 o ∞/∞, derivás arriba y abajo POR SEPARADO (no es la regla del cociente)",
+    "Determinante 3x3 (Sarrus): copiás las dos primeras columnas; diagonales que bajan suman, las que suben restan",
+    "Valores del seno en 0°, 30°, 45°, 60°, 90°: √0/2, √1/2, √2/2, √3/2, √4/2 (el coseno es la misma escalera al revés)",
+    "Propiedades del logaritmo: el log convierte productos en sumas, cocientes en restas y potencias en factores que bajan adelante",
+    "Derivada de potencias: el exponente baja adelante y le restás uno",
+    "Integral de potencias: le sumás uno al exponente y dividís por el nuevo exponente (menos x a la −1, que da logaritmo)",
+    "Derivada de la exponencial: e a la x es la única que se deriva y queda igual; a a la x se deriva a a la x por ln a",
+    "Matriz inversa 2x2: intercambiás la diagonal, cambiás el signo de la otra y dividís todo por el determinante",
+    "Bayes con frecuencias: imaginá 10.000 personas y contá positivos verdaderos sobre todos los positivos",
+    "Taylor alrededor de 0: cada término es la derivada n-ésima en 0, sobre n factorial, por x a la n",
+    "Criterio de la segunda derivada: positiva → mínimo (carita feliz ∪), negativa → máximo (carita triste ∩)",
+]
+
+PLAN = """Sos docente de matemática de secundaria y de universidad (primeros años) y armás cursos cortos para TikTok pensados para estudiantes que rinden estos temas. Dividí el tema en 3 a 5 partes (cada parte es un video de un minuto) para que un alumno aprenda de verdad, de lo más básico a lo aplicado. Cada parte enseña UNA sola idea y se apoya en la anterior. Al menos una parte es un TRUCO concreto para memorizar o resolver rápido (una regla mnemotécnica, una tabla, un ciclo), no una explicación por arriba. Escribí en {idioma}.
 Respondé SOLO JSON: {{"partes":[{{"titulo":"título corto y llamativo","idea":"qué se aprende en esta parte, en una frase"}}]}}"""
 
 SISTEMA = """Sos el guionista de un canal de TikTok argentino que enseña matemática con animaciones, humor bizarro y lenguaje de barrio. Escribís en {idioma}, como habla la gente en la calle.
@@ -100,6 +163,11 @@ VISUALES (uno por escena, en "visual"):
 - {{"tipo":"riemann","expr":"x**2","xmin":0,"xmax":3,"a":0,"b":3}}  (el área bajo la curva entre a y b se llena de rectángulos cada vez más finos y muestra el área aproximada: obligatorio para explicar integrales)
 - {{"tipo":"aldea","casas":10,"marcadas":9,"etiqueta":"casas sin plata"}}  (pueblo en 3D con 2 a 16 casitas de bloques que aparecen una por una; las 'marcadas' saltan en rosa: proporciones, crecimiento, conteos, reparto; ideal para 'En este pueblo...')
 - {{"tipo":"pueblo3d","cartel":"PROHIBIDO DIVIDIR POR 0","personajes":3,"accion":"asusta","cielo":"dia","texto":"÷ 0"}}  (escena 3D de pueblo con personajes de bloques; "cartel" máx 28 caracteres con la regla del pueblo; "personajes" 1 a 5; "accion" del protagonista: saluda, salta, corre, cae, asusta, explota, baila o rie; "cielo": dia, noche, rojo, lluvia o nieve (el clima acompaña la historia: lluvia para la tragedia, nieve para lo raro); "camara": un plano o una lista de 1 a 3 planos que se suceden en la escena, elegidos según lo que pasa: general, primer (primer plano del protagonista), orbita, bajo, grua, lateral, hombro (sobre el hombro mirando al monstruo), monstruo, puente, rio, tras, crash; "edificio": "MUNICIPALIDAD", "TRIBUNAL" u otro nombre (edificio con columnas al fondo de la calle, para el comité, juicios, trámites); "comercios": {{"izq":"KIOSCO","der":"ALMACÉN","izq_n":[3,8],"der_n":[1,16]}} (dos locales enfrentados con su stock que cambia en la escena); "puente": "rompe" (el puente del río se parte); "personajes" también puede ser una lista [{{"x":-1.6,"z":0.5,"accion":"señala","quien":"economista"}}] ("quien": yo, economista, abogado, seguro o intendente; cada uno tiene siempre la misma ropa: el economista de traje gris, corbata roja, anteojos y maletín; el abogado de traje negro, moño y barba canosa; el del seguro con chomba amarilla y gorra; el intendente con banda y bigote; yo con buzo verde y auriculares; si no lo ponés se deduce de quién nombra la narración) (x entre -5 y 5, z entre -2 y 5); "monstruo": {{"z0":60,"z1":40,"acelera":true,"ruge":true}} (monstruo gigante que camina hacia el pueblo; z más grande = más lejos, el río está en z=28 y el pueblo en z<12; "acelera" lo hace ir cada vez más rápido; "explota":true lo hace estallar; "cae":true lo tira al río junto con "puente":"rompe"; "esc" su tamaño, 0.5 a 1.6; si z1>z0 se va caminando); "balanza": {{"izq":3,"caja_x":true,"der":11}} (balanza gigante con cubos y una caja x); "texto" opcional máx 8 caracteres flotando en grande; en cualquier formato: es donde actúa el elenco)
+- {{"tipo":"mnemo","pares":[["Un día","∫ u·dv"],["una vaca","u·v"],["sin cola","− ∫"],["vestida de uniforme","v·du"]],"formula":"∫ u·dv = u·v − ∫ v·du"}}  (TRUCO: cada pedazo de la frase o sigla para memorizar se ilumina y aparece su pedazo de fórmula; 2 a 5 pares, palabra máx 22 y pedazo máx 16 caracteres; al final la fórmula entera)
+- {{"tipo":"ronda","items":["sen","cos","−sen","−cos"],"etiqueta":"derivar"}}  (TRUCO: un ciclo que se repite, en círculo con una flecha que gira; 3 a 6 ítems)
+- {{"tipo":"tabla_di","d":["x²","2x","2","0"],"i":["eˣ","eˣ","eˣ","eˣ"],"resultado":"x²eˣ − 2xeˣ + 2eˣ + C"}}  (TRUCO: integración tabular con flechas en diagonal y signos alternados)
+- {{"tipo":"sarrus","m":[[1,2,3],[0,1,4],[5,6,0]],"det":"40 − 39 = 1"}}  (TRUCO: determinante 3x3 con las diagonales que bajan suman y las que suben restan)
+- {{"tipo":"escalera","escalones":["√0/2","√1/2","√2/2","√3/2","√4/2"],"abajo":["0°","30°","45°","60°","90°"]}}  (TRUCO: valores que suben escalón por escalón)
 - {{"tipo":"cuenta","desde":5,"texto":"¿Cuánto da 7 × 8?"}}  (cuenta regresiva con reloj y el enunciado de un ejercicio: ideal para el formato examen)
 - {{"tipo":"reddit","sub":"r/HistoriasZarpadas","titulo":"título de la publicación"}}  (tarjeta de publicación de foro; solo para el formato de historia)
 Cada escena lleva "mood": feliz, enojado, loco o asombrado (la cara del profe), "narracion", opcionalmente "reaccion" y "habla" (quién dice la frase: economista, abogado, seguro, intendente o narrador). Cuando habla un personaje, el visual ideal es 'pueblo3d' con ese personaje en primer plano ("camara":"primer") haciendo una "accion" que acompañe lo que dice.
@@ -152,10 +220,10 @@ def presupuesto_ok():
 
 def _llamar(cliente, sistema, usuario, temp, intentos=3, esfuerzo="low"):
     """Groq a veces devuelve vacío o rompe el modo JSON: se reintenta, y se cae a texto libre si hace falta."""
-    ultimo = None
+    ultimo, maximo = None, 3000
     for n in range(intentos):
         try:
-            args = dict(model=config.GROQ_MODEL, temperature=temp, max_completion_tokens=3000,
+            args = dict(model=config.GROQ_MODEL, temperature=temp, max_completion_tokens=maximo,
                         extra_body={"reasoning_effort": esfuerzo},
                         messages=[{"role": "system", "content": sistema}, {"role": "user", "content": usuario}])
             if n % 2 == 0:
@@ -169,6 +237,9 @@ def _llamar(cliente, sistema, usuario, temp, intentos=3, esfuerzo="low"):
             if any(k in str(e).lower() for k in ("per day", "tpd", "rpd", "requests per day")):
                 raise LimiteDiario(str(e)[:200], _espera_de(str(e)))
             ultimo = e
+            if "413" in str(e) or "too large" in str(e).lower():  # el pedido no entra en el límite por minuto: respuesta más corta
+                maximo = max(1600, maximo - 700)
+                continue
             time.sleep(12 + n * 12 if "429" in str(e) else 2 + n * 2)
     raise RuntimeError(f"Groq falló: {ultimo}")
 
@@ -226,6 +297,18 @@ def _valido(v):
             return isinstance(v.get("pasos"), list) and len(v["pasos"]) >= 2
         if t == "reddit":
             return bool(str(v.get("titulo", "")).strip())
+        if t == "mnemo":
+            ps = v.get("pares") if isinstance(v.get("pares"), list) else []
+            return 2 <= len(ps) <= 5 and all(isinstance(x, list) and len(x) == 2 for x in ps)
+        if t == "ronda":
+            return isinstance(v.get("items"), list) and 3 <= len(v["items"]) <= 6
+        if t == "tabla_di":
+            return isinstance(v.get("d"), list) and isinstance(v.get("i"), list) and len(v["d"]) >= 2 and len(v["i"]) >= 2
+        if t == "sarrus":
+            m = v.get("m")
+            return isinstance(m, list) and len(m) == 3 and all(isinstance(f, list) and len(f) == 3 for f in m)
+        if t == "escalera":
+            return isinstance(v.get("escalones"), list) and 2 <= len(v["escalones"]) <= 6
     except (TypeError, ValueError):
         return False
     return True
@@ -280,6 +363,8 @@ def generar():
     act = est.get("actual")
     if not act or act["hechas"] >= len(act["partes"]):
         libres = [t for t in TEMAS if t not in est["usados"]] or TEMAS
+        quiero = nivel_que_toca()
+        libres = [t for t in libres if nivel(t) == quiero] or libres
         tema = TEMAS[int(os.getenv("TEMA_IDX"))] if os.getenv("TEMA_IDX") else cerebro.elegir("tema", libres)
         plan = _llamar(cliente, PLAN.format(idioma=config.IDIOMA), f"Tema: {tema}", 0.7)["partes"][:5]
         voz, tono, vel = cerebro.elegir("voz", VOCES), random.choice(["-6Hz", "-3Hz", "+0Hz", "+3Hz", "+6Hz"]), random.choice(["+16%", "+20%", "+24%"])
@@ -291,12 +376,15 @@ def generar():
     # la historia zarpada de foro sale seguido (1 de cada 4 de Groq, si hay clips de fondo); el resto lo decide el cerebro
     if os.getenv("FORMATO"):
         fmt = os.getenv("FORMATO")
-    elif clips_de_fondo() and random.random() < 0.25:
+    elif clips_de_fondo() and random.random() < 0.2:
         fmt = "reddit_joda"
+    elif random.random() < 0.4:  # trucos para memorizar: lo que la gente se lleva y guarda (y lo que más se comparte)
+        fmt = "truco"
     else:  # la red neuronal (si ya aprendió de la retención) decide; si no, el bandido de las métricas
         from . import red
         ops = [f for f in FORMATOS if f != "reddit_joda"]
         base = red.rasgos([{"narracion": "uno dos tres cuatro cinco seis siete ocho", "visual": {"tipo": "pueblo3d"}}] * 10)
+        ops = [f for f in ops if f != "truco"]
         fmt = red.elegir(ops, lambda f: dict(base, **{"formato=" + f: 1.0})) or cerebro.elegir("formato", ops)
     _, regla = FORMATOS[fmt]
     cerebro.aprender(_llamar, cliente)
@@ -309,6 +397,8 @@ def generar():
         from . import tramas
         clave, texto_trama = tramas.elegir()
         contexto["trama_de_este_video"] = texto_trama
+    if fmt == "truco":
+        contexto["trucos_verificados"] = TRUCOS
         print(f"[trama] {clave}")
         from . import biblioteca  # un guion escrito a mano como vara de calidad (otra trama y otro tema: no copiar, igualar el nivel)
         ej = random.choice([b for b in biblioteca.LISTA if b["tema"] != act["tema"]])
