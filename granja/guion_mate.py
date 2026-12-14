@@ -219,6 +219,9 @@ def generar():
             solo_texto = sum(1 for e in g["escenas"] if isinstance(e.get("visual"), dict) and e["visual"].get("tipo") == "texto_grande")
             if solo_texto > 4:  # tienen que ser ilustraciones del tema, no puro texto
                 continue
+            palabras = sum(len(_texto(e.get("narracion")).split()) for e in g["escenas"])
+            if not 95 <= palabras <= 200:  # ni un video vacío ni uno que se pase del minuto
+                continue
             g = _normalizar(g)
             break
         except (KeyError, TypeError, RuntimeError):

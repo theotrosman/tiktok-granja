@@ -35,25 +35,31 @@ def _productor():
 
 
 def correr():
-    from granja import tiktok_web
+    from granja import ritmo, tiktok_web
 
     threading.Thread(target=_productor, daemon=True).start()
     while True:
-        inicio = time.time()
+        turno = ritmo.proximo_turno()
+        espera = turno - time.time()
+        if espera > 0:
+            print(f"[ritmo] próxima publicación a las {time.strftime('%H:%M', time.localtime(turno))}")
+            time.sleep(espera)
         pendientes = sorted(config.COLA.glob("*.mp4"), key=lambda p: p.stat().st_mtime)
-        if pendientes:
-            video = pendientes[0]
-            meta = json.loads(video.with_suffix(".json").read_text())
-            try:
-                tiktok_web.subir(video, meta)
-                print(f"[subido] {meta['titulo']}")
-                video.unlink(missing_ok=True)  # ya publicado: se borra para no ocupar espacio
-                video.with_suffix(".json").unlink(missing_ok=True)
-            except Exception:
-                traceback.print_exc()
-        else:
-            print("[aviso] cola vacía, se espera al próximo turno")
-        time.sleep(max(0, config.INTERVALO_MIN * 60 - (time.time() - inicio)))
+        if not pendientes:
+            print("[aviso] cola vacía, se espera 5 minutos")
+            time.sleep(300)
+            continue
+        video = pendientes[0]
+        meta = json.loads(video.with_suffix(".json").read_text())
+        try:
+            tiktok_web.subir(video, meta)
+            print(f"[subido] {meta['titulo']}")
+            ritmo.registrar()
+            video.unlink(missing_ok=True)  # ya publicado: se borra para no ocupar espacio
+            video.with_suffix(".json").unlink(missing_ok=True)
+        except Exception:
+            traceback.print_exc()
+            time.sleep(600)  # algo falló: no se reintenta a toda velocidad
 
 
 def clave():
