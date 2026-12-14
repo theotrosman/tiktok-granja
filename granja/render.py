@@ -54,6 +54,43 @@ def _estilo_azar(semilla):
 ADELANTO = 1.5  # segundos
 
 
+# invitación a seguir: una sola, con motivo (el elenco y la serie), distinta en cada video para que no suene a fórmula
+SEGUIR = [
+    "Seguime, que mañana el economista la caga de nuevo.",
+    "Si querés ver al abogado perder un juicio, seguime.",
+    "Seguime. El comité ya está planeando la próxima.",
+    "Seguí la cuenta, que esto en la facu no te lo explican así.",
+    "Seguime y aprobás. O no. Pero te reís.",
+    "El del seguro vuelve la semana que viene. Seguime.",
+    "Seguime, que el intendente ya firmó otro decreto.",
+    "Si te sirvió, seguime: hay un pueblo entero que no sabe matemática.",
+]
+SEGUIR_SERIE = [
+    "La parte {k} ya está en mi perfil. Seguime para no perder la que sigue.",
+    "Seguime: en la parte {k} se pone peor.",
+    "Esto sigue en la parte {k}. Seguime y no te la perdés.",
+]
+QUIERE_SEGUIR = re.compile(r"\bsegu[ií]me\b|\bsegu[ií] (la|el) (cuenta|canal)", re.I)
+
+
+def agregar_seguir(escenas, g):
+    """Antes del desafío final, el narrador invita a seguir (si el guion no lo hace ya). La escena es el narrador
+    saludando a cámara en el pueblo, y en pantalla aparece el botón de seguir apuntando al perfil."""
+    if len(escenas) < 4 or any(QUIERE_SEGUIR.search(str(e.get("narracion", ""))) for e in escenas):
+        for e in escenas:
+            if QUIERE_SEGUIR.search(str(e.get("narracion", ""))):
+                e["seguir"] = True
+        return escenas
+    r = random.Random(str(g.get("id") or g.get("titulo")))
+    k, n = g.get("parte") or (1, 1)
+    frase = r.choice(SEGUIR_SERIE).format(k=k + 1) if k < n else r.choice(SEGUIR)
+    cielo = next(((e.get("visual") or {}).get("cielo") for e in reversed(escenas) if (e.get("visual") or {}).get("tipo") == "pueblo3d"), "dia")
+    nueva = {"narracion": frase, "mood": "feliz", "reaccion": None, "habla": None, "seguir": True,
+             "visual": {"tipo": "pueblo3d", "cielo": cielo or "dia", "camara": ["primer"], "accion": "saluda",
+                        "personajes": [{"x": 0, "z": 1, "accion": "saluda", "quien": "yo"}]}}
+    return escenas[:-1] + [nueva] + escenas[-1:]
+
+
 def climax(escenas):
     """La escena más fuerte del video (explosión, monstruo, puente que se parte, el remate con sticker), para mostrarla
     en el primer segundo y medio: quien llega desde el feed ve adónde va la historia antes de decidir si se queda."""
@@ -229,7 +266,7 @@ def renderizar(g, salida_dir=None, musica_vol=0.12):
 
 
 def _renderizar(g, w, id_, salida_dir):
-    escenas = asignar_elenco(g["escenas"])
+    escenas = asignar_elenco(agregar_seguir([dict(e) for e in g["escenas"]], g))
     for e in escenas:
         if isinstance(e.get("visual"), dict):
             e["visual"] = limpiar_visual(e["visual"])

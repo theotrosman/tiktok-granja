@@ -1040,6 +1040,25 @@ def _quien_habla(img, quien, tl):
     pegar(img, capa, (W / 2 - (1 - min(q, 1)) * 400, 700), -3, min(q, 1.08))
 
 
+def _seguir(img, tl, t):
+    """Botón de seguir: un círculo rosa con '+' que late al costado derecho (donde TikTok muestra el avatar para
+    seguir) y una flecha con SEGUIME que lo señala."""
+    q = pop(tl / 0.3)
+    if q <= 0:
+        return
+    d = ImageDraw.Draw(img)
+    late = 1 + 0.08 * math.sin(t * 10)
+    cx, cy, rr = W - 62, 560, int(34 * min(q, 1.1) * late)
+    d.ellipse((cx - rr - 5, cy - rr - 5, cx + rr + 5, cy + rr + 5), fill=BLANCO)
+    d.ellipse((cx - rr, cy - rr, cx + rr, cy + rr), fill=ROSA)
+    txt(d, (cx, cy - 3), "+", max(10, int(58 * min(q, 1.1))), BLANCO)
+    a = ancho_txt("SEGUIME", 46) + 40
+    x1 = cx - rr - 22 - 30 * abs(math.sin(t * 6))  # la flecha empuja hacia el botón
+    _barra(d, x1 - a - 34, cy - 34, x1 - 34, cy + 34, ACIDO, NEGRO, 8)
+    txt(d, (x1 - 34 - a / 2, cy), "SEGUIME", max(10, int(46 * min(q, 1.06))), NEGRO)
+    d.polygon([(x1 - 36, cy - 24), (x1, cy), (x1 - 36, cy + 24)], fill=ACIDO)
+
+
 def _capa_marca(texto):
     """Marca de agua chica y translúcida, arriba a la derecha."""
     capa = Image.new("RGBA", (360, 40), (0, 0, 0, 0))
@@ -1132,6 +1151,8 @@ class Animador:
         img = _camara(img, t, pulso, golpe, sacudon, 1 if i % 2 else -1)
         # "PARTE 3/4" recién a los 3 segundos: al que llega del feed no hay que decirle de entrada que se perdió dos videos
         _hud(img, t, self.fin, self.canal if self.estilo.get("marca", True) else "", self.parte if t > 3 else None, col)
+        if esc.get("seguir"):
+            _seguir(img, tl, t)
         quien = esc.get("habla")
         if quien in NOMBRES:
             _quien_habla(img, quien, t - self._inicio_turno(i))
