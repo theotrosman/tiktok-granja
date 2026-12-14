@@ -129,6 +129,7 @@ const puente = (() => { const g = grp(0, 0, RIO_Z), tablas = []; for (let i = 0;
 const salpicadura = []; for (let i = 0; i < 36; i++) { const c = box(.4, .4, .4, 0xcfe8ff, 0, 0, 0, { noEdges: true, noShadow: true }); c.material = new THREE.MeshLambertMaterial({ color: 0xffffff, emissive: 0x6688aa, transparent: true, opacity: .95 }); c.visible = false; scene.add(c); salpicadura.push(c); }
 function ponerPuente(modo, p, t) {
   const roto = modo === 'rompe' ? sm(.42, .62, p) : 0;
+  puente.tablas.forEach((tb, i) => { tb.visible = !(modo === 'hueco' && i >= 4 && i <= 7); });
   puente.tablas.forEach((tb, i) => { const p0 = tb.userData.p0, r = rng(i + 3)(); tb.position.set(p0.x + (r - .5) * 3 * roto, p0.y - roto * (2 + r * 3), p0.z); tb.rotation.set(roto * (r - .5) * 3, roto * r, roto * (r - .5) * 2); });
   puente.bar.forEach((b, i) => { const p0 = b.userData.p0, r = rng(i + 31)(); b.position.set(p0.x * (1 + roto * .6), p0.y - roto * (3.5 + 2 * r), p0.z + roto * (r - .5) * 2); b.rotation.set(roto * (r - .5) * 2, 0, roto * (r - .5) * 3); });
 }
@@ -320,11 +321,28 @@ function ponerEdificio(txt, t) {
   if (edif.txt !== txt) { edif.txt = txt; edif.placa.material[5] = new THREE.MeshBasicMaterial({ map: texto(String(txt).toUpperCase(), 700, 110, '#e8e0cc', '#2a2a36', 80) }); }
   const pos = edif.flag.geometry.attributes.position; for (let i = 0; i < pos.count; i++) { const x = pos.getX(i) + 1.1; pos.setZ(i, .25 * x * Math.sin(t * 5 - x * 2)); } pos.needsUpdate = true;
 }
+// ---------- fuegos artificiales: cohetes en parábola que estallan ----------
+const fuegos = [0, 1, 2].map(k => {
+  const cohete = box(.45, 1.0, .45, 0xffe070, 0, 0, 0, { noEdges: true }); cohete.material = new THREE.MeshBasicMaterial({ color: 0xffe070 });
+  const chispas = []; for (let i = 0; i < 26; i++) { const c = box(.55, .55, .55, 0xffffff, 0, 0, 0, { noEdges: true, noShadow: true }); c.material = new THREE.MeshBasicMaterial({ color: [0xff4096, 0x00deff, 0xffdc3c, 0xbeff00][(i + k) % 4], transparent: true }); scene.add(c); chispas.push(c); }
+  scene.add(cohete); return { cohete, chispas, k };
+});
+function ponerFuegos(on, p, tl) {
+  fuegos.forEach(({ cohete, chispas, k }) => {
+    const x0 = (k - 1) * 2.4, z0 = 4, x1 = (k - 1) * 3, z1 = 19, t0 = k * .08, q = (p - t0) / .45;
+    cohete.visible = on && q > 0 && q < 1; chispas.forEach(c => c.visible = false);
+    if (!on || q <= 0) return;
+    const qq = Math.min(q, 1), x = x0 + (x1 - x0) * qq, z = z0 + (z1 - z0) * qq, y = .5 + 15 * qq * (1 - qq) * 4 * .5 + qq * 6;
+    if (q < 1) { cohete.position.set(x, y, z); cohete.rotation.x = (qq - .5) * 2; return; }
+    const d = (p - t0 - .45) / .4; if (d > 1) return;
+    chispas.forEach((c, i) => { const r = rng(i * 13 + k)(), a = i / chispas.length * TAU, b = (r - .5) * 2; c.visible = true; c.position.set(x1 + Math.cos(a) * 6 * d, 8 + Math.sin(a) * 6 * d * .8 + b - 3 * d * d, z1 + b * 2 * d); c.material.opacity = 1 - d; c.scale.setScalar(1.2 - d * .6); });
+  });
+}
 // ---------- cartel ----------
 const cartel = (() => { const g = grp(3.9, 0, 9); g.rotation.y = .45; g.add(box(.3, 5.4, .3, 0x6e4c2c, -2.2, 2.7, 0), box(.3, 5.4, .3, 0x6e4c2c, 2.2, 2.7, 0)); const tab = new THREE.Mesh(new THREE.BoxGeometry(5.6, 2.6, .25), [mat(0xe1b97d), mat(0xe1b97d), mat(0xe1b97d), mat(0xe1b97d), mat(0xe1b97d), new THREE.MeshBasicMaterial()]); tab.position.set(0, 5.2, 0); tab.castShadow = true; g.add(tab); g.visible = false; scene.add(g); return { g, tab, txt: null }; })();
-function ponerCartel(txt) {
+function ponerCartel(txt, conLocales) {
   cartel.g.visible = !!txt; if (!txt) return;
-  if (/PUENTE/i.test(txt)) { cartel.g.position.set(4.6, 0, RIO_Z + 4.6); cartel.g.rotation.y = 0.15; } else { cartel.g.position.set(3.9, 0, 9); cartel.g.rotation.y = .45; }
+  if (/PUENTE/i.test(txt)) { cartel.g.position.set(4.6, 0, RIO_Z + 4.6); cartel.g.rotation.y = 0.15; } else if (conLocales) { cartel.g.position.set(0, 0, 15); cartel.g.rotation.y = 0; } else { cartel.g.position.set(3.9, 0, 9); cartel.g.rotation.y = .45; }
   if (cartel.txt === txt) return; cartel.txt = txt;
   const pal = txt.toUpperCase().split(' '), mid = Math.ceil(pal.length / 2), t2 = pal.length > 2 ? pal.slice(0, mid).join(' ') + '\n' + pal.slice(mid).join(' ') : pal.join('\n');
   cartel.tab.material[5] = new THREE.MeshBasicMaterial({ map: texto(t2, 460, 220, '#e1b97d', '#3a1c0a', pal.length > 2 ? 62 : 80) });
@@ -344,6 +362,8 @@ const PLANOS = {
   hombro: (k, F, M) => ({ pos: [F.x + 2.0, 3.6, F.z - 3.6 - k], tgt: [0, 5, M ? M.z : 24], zoom: 1.05 }),
   monstruo: (k, F, M) => ({ pos: [3 - 2 * k, 2.0, (M ? M.z : 26) - 14 + 2 * k], tgt: [0, 5.5, M ? M.z : 26] }),
   puente: (k, F, M) => ({ pos: [6 - 2 * k, 6, RIO_Z - 17 + 2 * k], tgt: [1.6, 2.6, RIO_Z + 1.5] }),
+  puente_alto: (k, F, M) => ({ pos: [1.5 - k, 9, RIO_Z - 6], tgt: [0, 0, RIO_Z] }),
+  balanza: (k, F, M) => ({ pos: [-1.5 + 3 * k, 4.6, -11 + k], tgt: [0, 3.2, 7] }),
   rio: (k, F, M) => ({ pos: [-15 + 2 * k, 3.5, RIO_Z - 5], tgt: [0, 2, RIO_Z + .5] }),
   tras: (k, F, M) => ({ pos: [F.x + .5, F.y + 2, F.z - 4.5 - k], tgt: [F.x, F.y, F.z + 8] }),
   crash: (k, F) => ({ pos: [F.x + 1, F.y + .6, F.z - 12 + 6 * k], tgt: [F.x, F.y + .4, F.z], zoom: .9 + .4 * k }),
@@ -352,6 +372,7 @@ const ALIAS = { frente: 'general', cerca: 'primer', alto: 'grua', fija: 'general
 function camara(v, t, p, tl, F, M) {
   let lista = Array.isArray(v.camara) ? v.camara : [v.camara || (M ? 'monstruo' : 'general')];
   lista = lista.map(n => PLANOS[n] ? n : (ALIAS[n] || 'general')).slice(0, 3);
+  if (v.balanza) lista = lista.map(n => ['general', 'orbita', 'frente'].includes(n) ? 'balanza' : n);
   if (v.comercios) lista = lista.map(n => ['primer', 'bajo', 'crash', 'tras', 'hombro', 'lateral', 'orbita'].includes(n) ? 'general' : n); // con los locales, plano abierto: que los carteles entren enteros
   const dur = p > .03 ? tl / p : 3, n = lista.length, idx = Math.min(n - 1, Math.floor(p * n)), k = ease(p * n - idx);
   const pl = PLANOS[lista[idx]](k, F, M);
@@ -412,7 +433,8 @@ window.renderAt = function (v, t, p, tl) {
   ponerPuente(v.puente, p, t); ponerSalpicadura(M && M.tocaAgua !== null ? M.tocaAgua * (tl / Math.max(p, .03)) : 1e9, tl);
   if (v.balanza && typeof v.balanza === 'object') balanza(v.balanza, p, t); else bal.root.visible = false;
   ponerComercios(v.comercios && typeof v.comercios === 'object' ? v.comercios : null, p, t);
-  ponerCartel(v.cartel ? String(v.cartel).slice(0, 40) : null);
+  ponerCartel(v.cartel ? String(v.cartel).slice(0, 40) : null, !!v.comercios);
+  ponerFuegos(!!v.fuegos, p, tl);
   ponerEdificio(v.edificio ? String(v.edificio).slice(0, 24) : null, t);
   SHAKE = 0; if (M) { SHAKE = Math.max(0, (30 - M.z) / 30) * .35 * Math.abs(Math.sin(t * 4.5)); if (m.explota && p > .55 && p < .8) SHAKE = 1.0 * (1 - (p - .55) / .25); if (M.cae > .6) SHAKE = Math.max(SHAKE, .8 * (1 - (M.cae - .6) / .4)); }
   camara(v, t, p, tl, FOCO, M);
