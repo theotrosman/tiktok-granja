@@ -33,7 +33,14 @@ def factor(e):
 
 
 def espera_segundos(e):
-    return config.INTERVALO_MIN * 60 * factor(e) * random.uniform(0.75, 1.3)
+    # casi siempre el intervalo normal; de vez en cuando dos videos seguiditos o un parate largo (como una persona)
+    f = random.choices([random.uniform(0.45, 0.7), random.uniform(0.7, 1.35), random.uniform(1.6, 2.4)], [0.15, 0.7, 0.15])[0]
+    return config.INTERVALO_MIN * 60 * factor(e) * f
+
+
+def tope_de(dia):
+    """Cuántos videos como máximo ese día: cambia de un día a otro (hay días flojos y días con todo)."""
+    return random.Random(dia).choice([4, 5, 6, 6, 7, 8])
 
 
 def _ajustar_noche(ts):
@@ -52,7 +59,7 @@ def proximo_turno():
     base = e["ultima"] + espera_segundos(e) if e["ultima"] else time.time()
     t = _ajustar_noche(max(base, time.time() if not e["ultima"] else base))
     hoy = datetime.fromtimestamp(t).strftime("%Y-%m-%d")
-    if e["hoy"]["dia"] == hoy and e["hoy"]["n"] >= TOPE_DIARIO:  # tope: mañana a la mañana
+    if e["hoy"]["dia"] == hoy and e["hoy"]["n"] >= min(TOPE_DIARIO, tope_de(hoy)):  # tope: mañana a la mañana
         manana = datetime.fromtimestamp(t).replace(hour=DESCANSO[1], minute=random.randint(5, 50), second=0) + timedelta(days=1)
         t = manana.timestamp()
     guardar("ritmo.json", e)

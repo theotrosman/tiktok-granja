@@ -23,7 +23,7 @@ COLCHON = int(os.getenv("COLCHON", "2"))
 # 1 = se ve la ventana del navegador al subir (recomendado al principio); 0 = oculto
 TIKTOK_VISIBLE = os.getenv("TIKTOK_VISIBLE", "1") == "1"
 # volumen (dB) del sonido en tendencia que se agrega al video: más negativo = más bajito
-SONIDO_DB = int(os.getenv("SONIDO_DB", "-24"))
+SONIDO_DB = int(os.getenv("SONIDO_DB", "-18"))
 
 
 # Presupuesto diario de tokens de Groq (el plan gratis da ~200.000 por día): al llegar, se deja de generar hasta mañana

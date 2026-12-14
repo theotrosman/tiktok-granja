@@ -154,7 +154,7 @@ def aprender(llamar, cliente):
 
 
 # ---------- crítico (nota al guion antes de gastar render) ----------
-CRITICO = """Sos un editor implacable de TikTok educativo. Evaluá este guion de video de matemática de 1 a 10 sumando: (a) el hook de la primera escena frena el scroll en 2 segundos, (b) el humor es gracioso de verdad y no forzado, (c) cada visual muestra lo que se está explicando, (d) alguien que no sabe nada entiende la idea, (e) el final da ganas de comentar. Revisá también que TODA la matemática sea correcta (cuentas, fórmulas, resultados): si hay un error matemático, la nota máxima es 4 y el consejo dice exactamente qué corregir. Sé exigente: un 7 es un guion bueno de verdad. Respondé solo JSON: {"nota":número,"consejo":"2 o 3 frases con los cambios concretos más importantes para mejorarlo"}"""
+CRITICO = """Sos un editor implacable de TikTok educativo. Evaluá este guion de video de matemática de 1 a 10 sumando: (a) el hook de la primera escena frena el scroll en 2 segundos, (b) el humor es gracioso de verdad y no forzado, (c) cada visual muestra lo que se está explicando y el video se entiende sin audio (mucha imagen, poca voz; el elenco del pueblo actúa los chistes), (d) alguien que no sabe nada entiende la idea, (e) el final da ganas de comentar, (f) tiene la mala leche del canal: puteadas como remate y nada tibio. Revisá que el "error común" que muestra sea de verdad un error que la gente comete y que la cuenta de ese error esté bien hecha. Revisá también que TODA la matemática sea correcta (cuentas, fórmulas, resultados): si hay un error matemático, la nota máxima es 4 y el consejo dice exactamente qué corregir. Sé exigente: un 7 es un guion bueno de verdad. Respondé solo JSON: {"nota":número,"consejo":"2 o 3 frases con los cambios concretos más importantes para mejorarlo"}"""
 
 
 def _t(x):
@@ -163,7 +163,7 @@ def _t(x):
 
 def criticar(llamar, cliente, g):
     try:
-        compacto = {"titulo": g.get("titulo"), "escenas": [{"dice": _t(e.get("narracion")), "muestra": (e.get("visual") or {}).get("tipo") if isinstance(e.get("visual"), dict) else None} for e in g.get("escenas", [])]}
+        compacto = {"titulo": g.get("titulo"), "escenas": [{"dice": _t(e.get("narracion")), "muestra": json.dumps(e.get("visual"), ensure_ascii=False)[:160] if isinstance(e.get("visual"), dict) else None} for e in g.get("escenas", [])]}
         r = llamar(cliente, CRITICO, json.dumps(compacto, ensure_ascii=False), 0.2)
         return float(r.get("nota", 7)), str(r.get("consejo", ""))[:600]
     except Exception:

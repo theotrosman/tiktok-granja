@@ -43,6 +43,30 @@ def login():
         ctx.close()
 
 
+COMODINES = ["matematica", "aprendeentiktok", "estudiar", "facultad", "parcial", "humor", "fyp", "profe", "cbc", "secundaria"]
+
+
+def humanizar(meta):
+    """Una persona no escribe todas las descripciones con la misma plantilla: a veces en minúscula, a veces sin
+    'Parte k/n', con 1 a 4 hashtags que cambian de un video a otro. Se decide al subir (vale para toda la cola)."""
+    r = random.Random()
+    d = (meta.get("descripcion") or meta.get("titulo", "")).strip()
+    credito = ""
+    if " · Fondo:" in d:  # el crédito del fondo (licencia CC BY) se respeta tal cual
+        d, credito = d.split(" · Fondo:", 1)
+        credito = " · Fondo:" + credito
+    if r.random() < 0.4:
+        d = d.replace(" · Parte ", ". parte ").replace("Parte ", "parte ")
+    if r.random() < 0.35:
+        d = d[:1].lower() + d[1:]
+    if r.random() < 0.3:
+        d = d.rstrip(".") + r.choice(["", " jaja", " 💀", " 😭", " (no es joda)", " 🫠"])
+    propios = [h for h in (meta.get("hashtags") or []) if h not in COMODINES]
+    tags = propios[:r.randint(1, 2)] + r.sample(COMODINES, r.randint(0, 2))
+    r.shuffle(tags)
+    return dict(meta, descripcion=d + credito, hashtags=list(dict.fromkeys(tags))[:4])
+
+
 def _caption(meta):
     pie = " ".join(f"#{h}" for h in meta.get("hashtags") or [])
     return f"{meta.get('descripcion') or meta.get('titulo', '')} {pie}".strip()
@@ -50,6 +74,7 @@ def _caption(meta):
 
 def _escribir_descripcion(page, editor, meta):
     """Escribe el texto de una vez (type() se perdía al re-renderizar el editor) y verifica que quedó."""
+    meta = humanizar(meta)
     base = (meta.get("descripcion") or meta.get("titulo", "")).strip()
     for _ in range(3):
         editor.click()

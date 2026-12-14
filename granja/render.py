@@ -26,19 +26,36 @@ def _t(seg):
     return f"{int(h)}:{int(m):02d}:{s:05.2f}"
 
 
-def _ass(palabras, destino, fin_total):
+# (fuente, tamaño, contorno, mayúsculas) de los subtítulos: un creador cambia de estilo, una fábrica no
+LETRAS = [("Arial Black", 66, 7, True), ("Impact", 78, 6, True), ("Arial Rounded MT Bold", 68, 7, False),
+          ("Trebuchet MS", 70, 7, False), ("Futura", 70, 7, True), ("Verdana", 60, 7, False)]
+RESALTES = ["&H00FFBE&", "&H00E5FF&", "&H9640FF&", "&HFFDE00&", "&H3C8CFF&"]  # (BGR) verde, amarillo, rosa, cian, naranja
+
+
+def estilo_de(id_):
+    """El look de un video, fijo para ese video (se elige con su id)."""
+    r = random.Random(str(id_))
+    return {"letra": r.choice(LETRAS), "resalte": r.choice(RESALTES), "alto": r.choice([430, 470, 490, 520, 560]),
+            "por_grupo": r.choice([2, 3, 3, 4]), "marca": r.random() < 0.45, "acentos": r.randrange(4),
+            "glitch": r.choice([0.6, 0.8, 1.0, 1.0, 1.25]), "portada": r.random() < 0.8}
+
+
+def _ass(palabras, destino, fin_total, estilo=None, cortes=()):
+    estilo = estilo or estilo_de("base")
+    fuente, tam, borde, mayus = estilo["letra"]
     cab = (
         "[Script Info]\nScriptType: v4.00+\nPlayResX: 1080\nPlayResY: 1920\nWrapStyle: 2\n\n"
         "[V4+ Styles]\nFormat: Name,Fontname,Fontsize,PrimaryColour,SecondaryColour,OutlineColour,BackColour,"
         "Bold,Italic,Underline,StrikeOut,ScaleX,ScaleY,Spacing,Angle,BorderStyle,Outline,Shadow,Alignment,"
         "MarginL,MarginR,MarginV,Encoding\n"
-        "Style: Base,Arial Black,66,&H00FFFFFF,&H00FFFFFF,&H00000000,&H64000000,0,0,0,0,100,100,0,0,1,7,3,2,130,130,490,1\n\n"
+        f"Style: Base,{fuente},{tam},&H00FFFFFF,&H00FFFFFF,&H00000000,&H64000000,-1,0,0,0,100,100,0,0,1,{borde},3,2,130,130,{estilo['alto']},1\n\n"
         "[Events]\nFormat: Layer,Start,End,Style,Name,MarginL,MarginR,MarginV,Effect,Text\n"
     )
     ev, grupos, actual = [], [], []
     for q in palabras:  # grupos de hasta 3 palabras y 20 letras: que el renglón entre siempre en la pantalla
         letras = sum(len(x["w"]) for x in actual) + len(q["w"])
-        if actual and (len(actual) >= 3 or letras > 20):
+        corte = any(actual[-1]["t"] < c <= q["t"] for c in cortes) if actual else False  # nunca mezclar dos escenas (ni dos voces)
+        if actual and (len(actual) >= estilo["por_grupo"] or letras > 20 or corte):
             grupos.append(actual)
             actual = []
         actual.append(q)
@@ -48,8 +65,9 @@ def _ass(palabras, destino, fin_total):
         for k, p in enumerate(chunk):
             fin = chunk[k + 1]["t"] if k + 1 < len(chunk) else (
                 grupos[gi + 1][0]["t"] if gi + 1 < len(grupos) else min(p["fin"] + 0.3, fin_total))
+            caja = (lambda x: x.upper()) if mayus else (lambda x: x)
             texto = " ".join(
-                ("{\\c&H00FFBE&\\fscx110\\fscy110}" + censurar(q["w"]).upper() + "{\\r}") if j == k else censurar(q["w"]).upper()
+                ("{\\c" + estilo["resalte"] + "\\fscx110\\fscy110}" + caja(censurar(q["w"])) + "{\\r}") if j == k else caja(censurar(q["w"]))
                 for j, q in enumerate(chunk))
             ev.append(f"Dialogue: 0,{_t(p['t'])},{_t(fin)},Base,,0,0,0,,{texto}")
     destino.write_text(cab + "\n".join(ev) + "\n", encoding="utf-8")
@@ -69,6 +87,22 @@ def censurar(w):
     if MALAS.match(nucleo):
         nucleo = nucleo[0] + "*" * (len(nucleo) - 1)
     return a + nucleo + b
+
+
+TECNICOS = {"tipo", "expr", "que", "forma", "accion", "cielo", "camara", "quien", "puente", "sub"}
+
+
+def limpiar_visual(v, clave=None):
+    """Lo que se lee en pantalla: groserías censuradas (P*******, igual que en los subtítulos) y 2*3 escrito 2×3.
+    Las claves técnicas (fórmulas de gráficos, acciones del 3D) no se tocan."""
+    if isinstance(v, dict):
+        return {k: (x if k in TECNICOS else limpiar_visual(x, k)) for k, x in v.items()}
+    if isinstance(v, list):
+        return [limpiar_visual(x, clave) for x in v]
+    if isinstance(v, str):
+        v = re.sub(r"(?<=[\w)²³])\*(?=[\w(√])", "×", v)
+        return " ".join(censurar(w) for w in v.split(" "))
+    return v
 
 
 def _duracion(ruta):
@@ -132,7 +166,8 @@ def asignar_elenco(escenas):
                 hits += [(m.start(), j, i, r) for i, r in enumerate(["economista", "abogado", "seguro"] if rol == "comite" else [rol])]
         nombrados = list(dict.fromkeys(h[3] for h in sorted(hits)))
         # los nombrados primero; los lugares que sobran, para los que venían en la escena anterior y para mí
-        elenco = list(dict.fromkeys(nombrados + anterior + ["yo"]))
+        habla = [e["habla"]] if e.get("habla") in ("economista", "abogado", "seguro", "intendente") else []  # el que habla, al frente
+        elenco = list(dict.fromkeys(habla + nombrados + anterior + ["yo"]))
         for k, p in enumerate(pe):
             if isinstance(p, dict) and not p.get("quien") and k < len(elenco):
                 p["quien"] = elenco[k]
@@ -160,18 +195,23 @@ def renderizar(g, salida_dir=None, musica_vol=0.12):
 
 def _renderizar(g, w, id_, salida_dir):
     escenas = asignar_elenco(g["escenas"])
+    for e in escenas:
+        if isinstance(e.get("visual"), dict):
+            e["visual"] = limpiar_visual(e["visual"])
     v0 = escenas[0].get("visual") if escenas else None
     if isinstance(v0, dict) and v0.get("tipo") == "pueblo3d":  # el primer cuadro ya se mueve: la cámara se acerca de golpe al narrador
         cam = v0.get("camara")
         resto = [c for c in (cam if isinstance(cam, list) else [cam]) if c and c != "crash"]
         v0["camara"] = ["crash"] + resto[:1]
-    texto = " ".join(e["narracion"] for e in escenas)
+    narrador = g.get("voz", config.VOZ_NARRADOR)
+    if narrador in voz.VOCES_ELENCO:  # el narrador nunca suena igual que un personaje
+        narrador = config.VOZ_NARRADOR
     for intento in range(4):  # el servicio de voz a veces devuelve un audio vacío: se reintenta antes de rendirse
-        palabras = voz.narrar(texto, g.get("voz", config.VOZ_NARRADOR), w / "voz.mp3", g.get("velocidad", "+10%"), g.get("tono", "+0Hz"))
         try:
+            palabras = voz.narrar_escenas(escenas, narrador, w / "voz.mp3", g.get("velocidad", "+10%"), g.get("tono", "+0Hz"))
             if palabras and _duracion(w / "voz.mp3") > 1:
                 break
-        except RuntimeError:
+        except (RuntimeError, subprocess.CalledProcessError):
             pass
         time.sleep(5 * (intento + 1))
     else:
@@ -183,7 +223,8 @@ def _renderizar(g, w, id_, salida_dir):
         inicios.append(0.0 if not inicios else palabras[min(acum, len(palabras) - 1)]["t"] - 0.05)
         acum += len(e["narracion"].split())
     dur = _duracion(w / "voz.mp3") + 0.4
-    _ass(palabras, w / "subs.ass", dur)
+    estilo = estilo_de(id_)
+    _ass(palabras, w / "subs.ass", dur, estilo, inicios[1:])
     fondo, lector = g.get("fondo", "formulas"), None
     if fondo == "clip":
         clip = random.choice(clips_de_fondo())
@@ -195,19 +236,24 @@ def _renderizar(g, w, id_, salida_dir):
                 g["descripcion"] = f"{g['descripcion']} · Fondo: {cred}"
         except (OSError, ValueError):
             pass
-    an = Animador(escenas, inicios, dur, palabras, config.NOMBRE_CANAL, g.get("parte"), config.MARCA, fondo, lector, portada(g))
+    an = Animador(escenas, inicios, dur, palabras, config.NOMBRE_CANAL, g.get("parte"), config.MARCA if estilo["marca"] else None,
+                  fondo, lector, portada(g) if estilo["portada"] else None, estilo)
 
     destino = (salida_dir or config.COLA) / f"{id_}.mp4"
     parcial = w / "salida.mp4"  # se arma en la carpeta de trabajo y recién completo pasa a la cola
     eventos = sfx.plan(escenas, inicios, dur)
-    audio = "[1:a]volume=1.0[a]"
+    # la voz con presencia de locutor: sin graves que embarran, comprimida (todas las palabras igual de fuertes) y con brillo
+    VOZ = "[1:a]highpass=f=90,equalizer=f=250:t=q:w=1.2:g=-2,equalizer=f=3200:t=q:w=1.5:g=4,equalizer=f=9000:t=q:w=1:g=2,acompressor=threshold=-22dB:ratio=4:attack=4:release=90:makeup=3"
+    audio = VOZ + "[a]"
     if eventos:
-        partes = ["[1:a]volume=1.0[v0]"]
+        partes = [VOZ + "[v0]"]
         for k, (seg, ruta, vol) in enumerate(eventos):
             ms = int(seg * 1000)
             partes.append(f"[{k + 2}:a]aformat=sample_rates=44100:channel_layouts=stereo,adelay={ms}|{ms},volume={vol}[s{k}]")
         etiquetas = "[v0]" + "".join(f"[s{k}]" for k in range(len(eventos)))
         audio = ";".join(partes) + f";{etiquetas}amix=inputs={len(eventos) + 1}:duration=first:normalize=0[a]"
+    # la voz al volumen estándar de TikTok (-14 LUFS): así queda siempre por encima del sonido en tendencia que se agrega al subir
+    audio = audio[:-3] + "[m];[m]loudnorm=I=-14:TP=-1.5:LRA=11,aresample=44100[a]"
     filtro = (
         f"[0:v]scale=1080:1920:flags=lanczos,ass=subs.ass:fontsdir={FUENTES}[v];"
         + audio

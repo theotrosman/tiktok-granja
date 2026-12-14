@@ -34,11 +34,13 @@ TEMAS = [
     "optimización con derivadas: máximos y mínimos en problemas reales",
     "ecuaciones diferenciales básicas: cómo se enfría el café y crece una población",
 ]
-VOCES = ["es-UY-MateoNeural", "es-AR-ElenaNeural", "es-UY-ValentinaNeural", "es-MX-JorgeNeural",
-         "es-CL-LorenzoNeural", "es-ES-AlvaroNeural", "es-CO-GonzaloNeural", "es-VE-SebastianNeural", "es-US-AlonsoNeural"]
+# voces del narrador (las del elenco quedan reservadas para los personajes: ver voz.ELENCO)
+VOCES = ["es-AR-TomasNeural", "es-UY-MateoNeural", "es-AR-ElenaNeural", "es-UY-ValentinaNeural", "es-CO-GonzaloNeural", "es-US-AlonsoNeural"]
 TIPOS = {"texto_grande", "ecuacion", "grafico", "numero", "figura", "lista", "barras", "personas", "simulacion", "recta", "flujo", "circulos", "reddit", "tangente", "riemann", "aldea", "cuenta", "pueblo3d"}
 ILUSTRADOS = {"tangente", "riemann", "barras", "personas", "simulacion", "recta", "flujo", "circulos", "grafico", "figura", "numero"}
 MOODS = {"feliz", "enojado", "loco", "asombrado"}
+HABLAN = {"economista", "abogado", "seguro", "intendente"}
+GROSERIAS = re.compile(r"pelotud|put[ao]|mierda|carajo|boludo|forro|concha|hdp|culo|garcha|choto", re.I)
 
 
 # Formas de enganchar en los primeros segundos. Cada video usa una distinta; el código elige al azar.
@@ -70,12 +72,15 @@ En el mensaje del usuario recibís 'ejemplo_de_nivel' (en el formato 'En este pu
 OBJETIVO: que se aprenda de verdad la idea de esta parte y que sea IMPOSIBLE de skipear.
 HOOK (primera escena, lo más importante): una primera frase de máximo 14 palabras, bizarra, impactante y casi ilegal de tan absurda, que prometa algo que se cumple al final. Ejemplos del nivel que busco: 'Si doblás un papel cuarenta y dos veces, llegás a la Luna.' / 'Existe un número tan grande que no entra en el universo, ni escrito con átomos.' / 'Hay una trampa matemática por la que el casino siempre te gana, aunque juegues bien.' La frase tiene que dar curiosidad inmediata y un poco de miedo. En partes 2 en adelante: mismo nivel de hook, con una referencia de media línea a lo anterior.
 HUMOR ÁCIDO Y BIZARRO: sarcasmo filoso y absurdo que da risa de verdad, con mala leche pero con cariño: reírse de las situaciones, de las ideas, de los errores clásicos y del propio narrador, nunca de personas por cómo son (ejemplos de tono: 'la matemática no te odia, simplemente sos vos', 'este resultado es tan obvio que ofende', 'tu calculadora sabe más que vos y no se lo restriega'). Cada video con un tono ligeramente distinto: seco, indignado, falsamente académico, catastrofista. NADA de humor 'argentino' forzado ni referencias de postal: prohibido el mate, el asado, el colectivo, el dólar, la Scaloneta, la suegra, el WhatsApp de la familia, el kiosco, y cualquier lista de tópicos locales. La gracia sale de la lógica: agarrar una idea matemática y llevarla a una consecuencia delirante contada con cara seria (deadpan); comparaciones surrealistas y muy específicas; escalada (cada frase más desquiciada que la anterior); un giro inesperado en las últimas palabras de la frase; datos reales que suenan inventados; el profe que se queda sin palabras ante lo absurdo del universo; narrador que habla con total seriedad de cosas ridículas. Los chistes son de ingenio, no de rellenar con muletillas. Hablá natural en español rioplatense, sin forzarlo ni exagerar el acento.
-LENGUAJE: callejero y sin filtro, pero con criterio: entre dos y cuatro groserías por video (pelotudo, la puta madre, mierda, carajo, qué hijo de puta), solo cuando suman como remate o sorpresa. Burlas amistosas al espectador de vez en cuando. PROHIBIDO: insultos discriminatorios (raza, género, orientación, discapacidad, nacionalidad), odio, sexo explícito, violencia real, autolesiones, personas reales por su nombre. Los datos tienen que ser verdaderos: no inventes cifras ni hechos.
+LENGUAJE: callejero y sin filtro. OBLIGATORIO: entre tres y cinco groserías por video (pelotudo, la puta madre, mierda, carajo, hijo de puta, boludo, forro), puestas como remate del chiste, nunca de relleno; las puteadas van sobre todo contra el elenco del pueblo (el economista hijo de puta que le erra a todo, el abogado forro que apela hasta la tabla del dos, el del seguro que no cubre una mierda) y contra la situación. Un guion educado y tibio es un guion fallado. Burlas amistosas al espectador de vez en cuando. PROHIBIDO: insultos discriminatorios (raza, género, orientación, discapacidad, nacionalidad), odio, sexo explícito, violencia real, autolesiones, personas reales por su nombre. Los datos tienen que ser verdaderos: no inventes cifras ni hechos.
 ORDEN OBLIGATORIO DE LAS ESCENAS: hook, clase (analogía, regla, ejemplo con números, error común), y SOLO AL FINAL, en las dos últimas escenas, el desafío para comentar y el gancho/compartir. Nunca pongas el desafío en el medio.
 CÓMO ENSEÑAR: una analogía cotidiana primero, después la regla, después UN ejemplo hecho paso a paso con números chicos (visual 'ecuacion' con los pasos), después el error más común, y al final un mini desafío para comentar. Si no es la última parte, cerrá con un gancho hacia la siguiente. Si es la última, resumí todo el curso en una frase.
 ENGANCHE (sin pasarte, sin mentir): en los primeros tres segundos tiene que haber hook hablado y texto grande en pantalla. Dejá un bucle abierto (una pregunta o promesa) que se cierra recién en la última escena. La última escena propone UN desafío concreto para comentar (una cuenta chica cuya respuesta se pueda escribir) y su última frase tiene que poder engancharse con la primera del video, para que dé ganas de volver a mirarlo. Nada de pedir likes ni seguir más de una vez, y nada que el video no cumpla: lo que promete el hook se resuelve de verdad.
 LIKES Y COMENTARIOS (lo que hace que el video viva): (1) una frase corta, filosa y muy citable, que den ganas de repetir o capturar, en el medio del video; (2) algo con lo que el espectador se identifique ('todos hicimos esto'); (3) UN solo gancho para comentar al final, binario o con número, para que contestar sea facilísimo ('¿A o B? Comentá la letra', 'Escribí el resultado, el primero que acierta gana mi respeto'); (4) una línea para compartir ('mandáselo al que dice que no sirve para nada'). Sin mendigar likes y sin trampas: nada de decir 'seguime o no te lo cuento'.
-RITMO: nunca estático. 9 a 12 escenas de 1,5 a 3 segundos cada una (máximo 11 palabras de narración por escena); 75 a 105 palabras de narración en total: el video dura entre 28 y 40 segundos, ni un segundo de relleno. ARRANCÁ YA: la primera escena empieza directo con la acción o la frase del hook, sin saludo, sin presentarte y sin introducción. Una sola idea por escena y poco texto en pantalla: que se pueda mirar de un tirón sin esfuerzo. Frases cortas y cortantes. Cambio visual en cada escena. Alterná los tipos de visual y no repitas el mismo dos veces seguidas; usá al menos TRES tipos de visual distintos por video, y variá la forma de mostrar la matemática de un video a otro (a veces una historia, a veces un juego, a veces una comparación o un experimento). IMPORTANTE: los visuales tienen que MOSTRAR el tema (barras que crecen, personitas, dados simulados, rectas, flujos, círculos), no solo repetir texto: usá 'texto_grande' como máximo 3 veces en todo el video, el resto tienen que ser ilustraciones del concepto que se está diciendo en esa escena. Poné 'reaccion' (sticker gritón de 1 a 2 palabras como BOOM, ¿QUÉ?, NOOO, PA!, CARAJO) en una de cada dos escenas, en las que caiga el remate del chiste.
+CONTALO COMO UNA ESCENA, NO COMO UNA CLASE (lo más importante para que no se vayan): el video es un sketch con DIÁLOGO. Los personajes del elenco hablan con su propia voz: en las escenas donde un personaje dice algo, poné "habla": "economista" | "abogado" | "seguro" | "intendente" y la narración es SU frase, en primera persona y con su personalidad (el economista pedante y seguro de sí mismo aunque le erre, el abogado que todo lo apela con jerga legal, el del seguro que vende a mil por hora y nunca cubre nada, el intendente solemne que todo lo prohíbe o lo inaugura). Sin "habla" (o "habla":"narrador") habla el narrador: el único con sentido común, que remata con sarcasmo y explica la posta. Mínimo CUATRO frases dichas por personajes, con ida y vuelta (uno dice una burrada, el narrador lo baja de un hondazo, el otro redobla la apuesta). DOPAMINA: cada 2 o 3 segundos tiene que pasar algo nuevo (un giro, una burrada, una puteada, un número que sorprende, otro personaje que entra); escalá la tensión hasta el remate; nunca dos escenas seguidas con el mismo ritmo. Ninguna frase de relleno ni de transición ('ahora veamos', 'es importante'): si una frase no hace reír, sorprender o entender, se borra.
+LA IMAGEN CUENTA, LA VOZ ACOMPAÑA: el espectador mira con el celular en la mano y muchas veces sin sonido. Todo lo que se pueda mostrar se muestra en vez de decirse: la narración es corta y comenta lo que se ve, no lo explica todo. Si sacás el audio, el video se tiene que seguir entendiendo.
+ELENCO EN TODOS LOS FORMATOS: los chistes los ACTÚA el elenco del canal en escenas 'pueblo3d' (no solo en 'En este pueblo'): el economista comete el error clásico del tema, el abogado lo apela, el del seguro dice que no cubre, el intendente lo prohíbe, y el narrador (yo) lo arregla con la matemática. Mínimo TRES escenas 'pueblo3d' por video con el personaje nombrado en la narración, intercaladas con las escenas que muestran la matemática (ecuacion, grafico, barras...). La gente vuelve por los personajes.
+RITMO: nunca estático. 10 a 13 escenas de 1,5 a 3 segundos cada una (máximo 9 palabras de narración por escena); 55 a 90 palabras de narración en total: el video dura entre 28 y 40 segundos, ni un segundo de relleno. ARRANCÁ YA: la primera escena empieza directo con la acción o la frase del hook, sin saludo, sin presentarte y sin introducción. Una sola idea por escena y poco texto en pantalla: que se pueda mirar de un tirón sin esfuerzo. Frases cortas y cortantes. Cambio visual en cada escena. Alterná los tipos de visual y no repitas el mismo dos veces seguidas; usá al menos TRES tipos de visual distintos por video, y variá la forma de mostrar la matemática de un video a otro (a veces una historia, a veces un juego, a veces una comparación o un experimento). IMPORTANTE: los visuales tienen que MOSTRAR el tema (barras que crecen, personitas, dados simulados, rectas, flujos, círculos), no solo repetir texto: usá 'texto_grande' como máximo 2 veces en todo el video, el resto tienen que ser ilustraciones del concepto que se está diciendo en esa escena. Poné 'reaccion' (sticker gritón de 1 a 2 palabras como BOOM, ¿QUÉ?, NOOO, PA!, CARAJO) en una de cada dos escenas, en las que caiga el remate del chiste.
 NARRACIÓN: es texto para leer en voz alta. SIN símbolos matemáticos, sin ^, sin llaves, sin signos igual; escribí 'x al cuadrado', 'dos más tres', 'raíz de nueve'. Los números van con letras (en los visuales, en cambio, con cifras). Sin emojis ni hashtags.
 QUÉ VISUAL USAR: el visual de cada escena tiene que ser lo que se está explicando, en lenguaje de imagen. Derivadas → 'tangente' y 'grafico'. Integrales → 'riemann' y 'grafico'. Funciones, ecuaciones y parábolas → 'grafico'. Sistemas de ecuaciones → 'grafico' (dos rectas, una escena por recta). Ecuaciones de despeje → 'ecuacion' paso a paso. Probabilidad → 'simulacion' y 'personas'. Estadística → 'barras' y 'recta'. Trigonometría → 'figura' (círculo/triángulo) y 'grafico' con sin/cos. Comparaciones de tamaño → 'circulos'. Procesos → 'flujo'. Que alguien que no sabe nada entienda mirando solo las imágenes.
 MATEMÁTICA: 100% correcta. Verificá cada cuenta.
@@ -95,10 +100,10 @@ VISUALES (uno por escena, en "visual"):
 - {{"tipo":"tangente","expr":"x**2","xmin":-3,"xmax":3}}  (la curva con un punto que la recorre y su recta tangente con la PENDIENTE en vivo: obligatorio para explicar derivadas, velocidad instantánea, máximos y mínimos)
 - {{"tipo":"riemann","expr":"x**2","xmin":0,"xmax":3,"a":0,"b":3}}  (el área bajo la curva entre a y b se llena de rectángulos cada vez más finos y muestra el área aproximada: obligatorio para explicar integrales)
 - {{"tipo":"aldea","casas":10,"marcadas":9,"etiqueta":"casas sin plata"}}  (pueblo en 3D con 2 a 16 casitas de bloques que aparecen una por una; las 'marcadas' saltan en rosa: proporciones, crecimiento, conteos, reparto; ideal para 'En este pueblo...')
-- {{"tipo":"pueblo3d","cartel":"PROHIBIDO DIVIDIR POR 0","personajes":3,"accion":"asusta","cielo":"dia","texto":"÷ 0"}}  (escena 3D de pueblo con personajes de bloques; "cartel" máx 28 caracteres con la regla del pueblo; "personajes" 1 a 5; "accion" del protagonista: saluda, salta, corre, cae, asusta, explota, baila o rie; "cielo": dia, noche, rojo, lluvia o nieve (el clima acompaña la historia: lluvia para la tragedia, nieve para lo raro); "camara": un plano o una lista de 1 a 3 planos que se suceden en la escena, elegidos según lo que pasa: general, primer (primer plano del protagonista), orbita, bajo, grua, lateral, hombro (sobre el hombro mirando al monstruo), monstruo, puente, rio, tras, crash; "edificio": "MUNICIPALIDAD", "TRIBUNAL" u otro nombre (edificio con columnas al fondo de la calle, para el comité, juicios, trámites); "comercios": {{"izq":"KIOSCO","der":"ALMACÉN","izq_n":[3,8],"der_n":[1,16]}} (dos locales enfrentados con su stock que cambia en la escena); "puente": "rompe" (el puente del río se parte); "personajes" también puede ser una lista [{{"x":-1.6,"z":0.5,"accion":"señala","quien":"economista"}}] ("quien": yo, economista, abogado, seguro o intendente; cada uno tiene siempre la misma ropa: el economista de traje gris, corbata roja, anteojos y maletín; el abogado de traje negro, moño y barba canosa; el del seguro con chomba amarilla y gorra; el intendente con banda y bigote; yo con buzo verde y auriculares; si no lo ponés se deduce de quién nombra la narración) (x entre -5 y 5, z entre -2 y 5); "monstruo": {{"z0":60,"z1":40,"acelera":true,"ruge":true}} (monstruo gigante que camina hacia el pueblo; z más grande = más lejos, el río está en z=28 y el pueblo en z<12; "acelera" lo hace ir cada vez más rápido; "explota":true lo hace estallar; "cae":true lo tira al río junto con "puente":"rompe"; "esc" su tamaño, 0.5 a 1.6; si z1>z0 se va caminando); "balanza": {{"izq":3,"caja_x":true,"der":11}} (balanza gigante con cubos y una caja x); "texto" opcional máx 8 caracteres flotando en grande; solo para el formato 'En este pueblo')
+- {{"tipo":"pueblo3d","cartel":"PROHIBIDO DIVIDIR POR 0","personajes":3,"accion":"asusta","cielo":"dia","texto":"÷ 0"}}  (escena 3D de pueblo con personajes de bloques; "cartel" máx 28 caracteres con la regla del pueblo; "personajes" 1 a 5; "accion" del protagonista: saluda, salta, corre, cae, asusta, explota, baila o rie; "cielo": dia, noche, rojo, lluvia o nieve (el clima acompaña la historia: lluvia para la tragedia, nieve para lo raro); "camara": un plano o una lista de 1 a 3 planos que se suceden en la escena, elegidos según lo que pasa: general, primer (primer plano del protagonista), orbita, bajo, grua, lateral, hombro (sobre el hombro mirando al monstruo), monstruo, puente, rio, tras, crash; "edificio": "MUNICIPALIDAD", "TRIBUNAL" u otro nombre (edificio con columnas al fondo de la calle, para el comité, juicios, trámites); "comercios": {{"izq":"KIOSCO","der":"ALMACÉN","izq_n":[3,8],"der_n":[1,16]}} (dos locales enfrentados con su stock que cambia en la escena); "puente": "rompe" (el puente del río se parte); "personajes" también puede ser una lista [{{"x":-1.6,"z":0.5,"accion":"señala","quien":"economista"}}] ("quien": yo, economista, abogado, seguro o intendente; cada uno tiene siempre la misma ropa: el economista de traje gris, corbata roja, anteojos y maletín; el abogado de traje negro, moño y barba canosa; el del seguro con chomba amarilla y gorra; el intendente con banda y bigote; yo con buzo verde y auriculares; si no lo ponés se deduce de quién nombra la narración) (x entre -5 y 5, z entre -2 y 5); "monstruo": {{"z0":60,"z1":40,"acelera":true,"ruge":true}} (monstruo gigante que camina hacia el pueblo; z más grande = más lejos, el río está en z=28 y el pueblo en z<12; "acelera" lo hace ir cada vez más rápido; "explota":true lo hace estallar; "cae":true lo tira al río junto con "puente":"rompe"; "esc" su tamaño, 0.5 a 1.6; si z1>z0 se va caminando); "balanza": {{"izq":3,"caja_x":true,"der":11}} (balanza gigante con cubos y una caja x); "texto" opcional máx 8 caracteres flotando en grande; en cualquier formato: es donde actúa el elenco)
 - {{"tipo":"cuenta","desde":5,"texto":"¿Cuánto da 7 × 8?"}}  (cuenta regresiva con reloj y el enunciado de un ejercicio: ideal para el formato examen)
 - {{"tipo":"reddit","sub":"r/HistoriasZarpadas","titulo":"título de la publicación"}}  (tarjeta de publicación de foro; solo para el formato de historia)
-Cada escena lleva "mood": feliz, enojado, loco o asombrado (la cara del profe), "narracion", y opcionalmente "reaccion".
+Cada escena lleva "mood": feliz, enojado, loco o asombrado (la cara del profe), "narracion", opcionalmente "reaccion" y "habla" (quién dice la frase: economista, abogado, seguro, intendente o narrador). Cuando habla un personaje, el visual ideal es 'pueblo3d' con ese personaje en primer plano ("camara":"primer") haciendo una "accion" que acompañe lo que dice.
 Respondé SOLO JSON: {{"titulo":"título del video","descripcion":"descripción para TikTok, máx 80 caracteres: una pregunta o un dato incompleto que dé curiosidad, sin hashtags","resumen":"qué se enseñó, una frase","hashtags":["5 sin #, incluí matematica y argentina"],"escenas":[...]}}"""
 
 EJEMPLO = open(__file__.replace("guion_mate.py", "ejemplo_guion.json.txt"), encoding="utf-8").read()
@@ -151,7 +156,7 @@ def _llamar(cliente, sistema, usuario, temp, intentos=3, esfuerzo="low"):
     ultimo = None
     for n in range(intentos):
         try:
-            args = dict(model=config.GROQ_MODEL, temperature=temp, max_completion_tokens=4200,
+            args = dict(model=config.GROQ_MODEL, temperature=temp, max_completion_tokens=3000,
                         extra_body={"reasoning_effort": esfuerzo},
                         messages=[{"role": "system", "content": sistema}, {"role": "user", "content": usuario}])
             if n % 2 == 0:
@@ -227,20 +232,33 @@ def _valido(v):
     return True
 
 
+def hablar(n):
+    """La voz lee mal los símbolos ('2x-4=6'): se pasan a palabras por si Groq los dejó en la narración."""
+    n = re.sub(r"(\d)\s*/\s*(\d)", r"\1 sobre \2", n)
+    n = re.sub(r"(?<=[\w)])\s*[*×·]\s*(?=[\w(])", " por ", n)
+    n = re.sub(r"(?<=[\w)])\s*-\s*(?=\d)", " menos ", n)
+    for s, t in (("=", " igual a "), ("+", " más "), ("²", " al cuadrado"), ("³", " al cubo"), ("√", "raíz de "), ("≠", " distinto de ")):
+        n = n.replace(s, t)
+    return re.sub(r"\s+", " ", n).strip()
+
+
 def _normalizar(g):
     escenas = []
     for e in g["escenas"]:
-        n = re.sub(r"\s+", " ", _texto(e["narracion"]))
+        n = hablar(_texto(e["narracion"]))
         vis = e.get("visual") if isinstance(e.get("visual"), dict) else {k: v for k, v in e.items() if k not in ("narracion", "mood", "reaccion", "visual")}
         if vis.get("tipo") not in TIPOS or not _valido(vis):
             vis = {"tipo": "texto_grande", "texto": " ".join(n.split()[:5])}
         mood = e.get("mood") if e.get("mood") in MOODS else "feliz"
+        habla = e.get("habla") if e.get("habla") in HABLAN else None
         for j, trozo in enumerate(_trozos(n)):
             if j == 0:
-                escenas.append({"narracion": trozo, "visual": vis, "mood": mood, "reaccion": _texto(e.get("reaccion"))[:14].upper() or None})
+                escenas.append({"narracion": trozo, "visual": vis, "mood": mood, "reaccion": _texto(e.get("reaccion"))[:14].upper() or None, "habla": habla})
+            elif vis.get("tipo") in ILUSTRADOS | {"pueblo3d", "ecuacion"}:  # la frase sigue: la imagen se queda (menos texto suelto)
+                escenas[-1]["narracion"] += " " + trozo
             else:  # escena extra: las últimas palabras en grande, como remate
                 clave = re.sub(r"[^\w¿?¡! ]", "", " ".join(trozo.split()[-4:]))
-                escenas.append({"narracion": trozo, "visual": {"tipo": "texto_grande", "texto": clave}, "mood": mood, "reaccion": None})
+                escenas.append({"narracion": trozo, "visual": {"tipo": "texto_grande", "texto": clave}, "mood": mood, "reaccion": None, "habla": habla})
     g["escenas"] = escenas
     g["hashtags"] = [str(h).lstrip("#") for h in g.get("hashtags", [])][:5]
     return g
@@ -275,7 +293,9 @@ def generar():
     _, regla = FORMATOS[fmt]
     cerebro.aprender(_llamar, cliente)
     consejo = ""
-    sistema_base = SISTEMA.format(idioma=config.IDIOMA) + EJEMPLO  # idéntico en todas las llamadas: Groq lo reutiliza (cache)
+    # idéntico en todas las llamadas (Groq lo reutiliza); el ejemplo fijo ya no va: el pedido entero (prompt + respuesta)
+    # tiene que entrar en el límite de tokens por minuto de la cuenta gratis, y el formato pueblo recibe su ejemplo aparte
+    sistema_base = SISTEMA.format(idioma=config.IDIOMA)
     contexto = dict(contexto, formato_de_este_video=regla, lecciones_del_canal=cerebro.lecciones_lista())
     if fmt == "pueblo":  # una trama distinta cada vez, para que las historias no se repitan
         from . import tramas
@@ -286,30 +306,52 @@ def generar():
         ej = random.choice([b for b in biblioteca.LISTA if b["tema"] != act["tema"]])
         contexto["ejemplo_de_nivel"] = {"aviso": "NO copies esta historia ni su tema: es solo el nivel de humor, coherencia y uso del pueblo 3D que se espera",
                                         "escenas": [{"narracion": e["narracion"], "visual": e["visual"]} for e in ej["escenas"]]}
-    for intento in range(4):
+    for intento in range(5):
         try:
             ctx = dict(contexto, correcciones_del_editor=consejo) if consejo else contexto
             g = _llamar(cliente, sistema_base, json.dumps(ctx, ensure_ascii=False), 1.0, esfuerzo="medium")
             if not 7 <= len(g["escenas"]) <= 24:
+                print(f"[guion] intento {intento + 1}: {len(g['escenas'])} escenas")
                 continue
-            solo_texto = sum(1 for e in g["escenas"] if isinstance(e.get("visual"), dict) and e["visual"].get("tipo") == "texto_grande")
-            if solo_texto > 4:  # tienen que ser ilustraciones del tema, no puro texto
-                continue
-            if fmt == "pueblo" and sum(1 for e in g["escenas"] if isinstance(e.get("visual"), dict) and e["visual"].get("tipo") == "pueblo3d") < 5:
-                consejo = "La historia del pueblo es demasiado corta: hacé entre 6 y 8 escenas pueblo3d antes de 'Y ahora en serio', y que todo lo que pasa se vea."
-                continue  # historia flaca: sin historia no hay retención
+            # todo lo que falla se junta en UN solo pedido de corrección (cada vuelta a Groq cuesta)
+            vis = [e.get("visual") if isinstance(e.get("visual"), dict) else {} for e in g["escenas"]]
+            problemas = []
+            solo_texto = sum(1 for v in vis if v.get("tipo") not in TIPOS or v.get("tipo") == "texto_grande" or not _valido(v))
+            if solo_texto > 3:  # tienen que ser ilustraciones del tema, no puro texto (un visual roto también termina en texto)
+                problemas.append(f"Hay {solo_texto} escenas que son solo texto o tienen un visual mal armado: máximo 2 'texto_grande'; el resto, ilustraciones con todos sus datos.")
+            en3d = sum(1 for v in vis if v.get("tipo") == "pueblo3d")
+            if fmt != "pueblo" and en3d < 3:
+                problemas.append("Faltan escenas 'pueblo3d' con el elenco: mínimo 3, donde el personaje que habla actúa la burrada.")
+            if fmt == "pueblo" and en3d < 5:
+                problemas.append("La historia del pueblo es demasiado corta: hacé entre 6 y 8 escenas pueblo3d antes de 'Y ahora en serio'.")
+            dialogo = sum(1 for e in g["escenas"] if e.get("habla") in HABLAN)
+            if dialogo < 3:
+                problemas.append(f"Solo {dialogo} frases las dicen personajes: es un sketch con diálogo, mínimo 4 escenas con 'habla' (economista, abogado, seguro o intendente) con ida y vuelta con el narrador.")
+            puteadas = len(GROSERIAS.findall(" ".join(_texto(e.get("narracion")) for e in g["escenas"])))
+            if puteadas < 3:
+                problemas.append(f"Demasiado tibio ({puteadas} groserías): poné entre 3 y 5 como remate de los chistes, sobre todo contra el elenco.")
             palabras = sum(len(_texto(e.get("narracion")).split()) for e in g["escenas"])
-            if not 60 <= palabras <= 115:  # ni un video vacío ni uno que se pase del minuto
-                continue
+            if not 50 <= palabras <= 105:
+                problemas.append(f"La narración tiene {palabras} palabras: tienen que ser entre 60 y 95.")
+            if problemas:
+                print(f"[guion] intento {intento + 1}: " + " | ".join(p[:70] for p in problemas))
+                graves = solo_texto > 4 or dialogo < 2 or not 40 <= palabras <= 120
+                if intento < 2 or graves:  # dos vueltas para corregir; después solo se descarta si es grave
+                    consejo = " ".join(problemas)
+                    continue
             nota, consejo = cerebro.criticar(_llamar, cliente, g)
-            print(f"[crítico] nota {nota:.1f}" + (f" -> reescribir: {consejo[:90]}" if nota < 7 and intento < 1 else ""))
-            if nota < 7 and intento < 1:  # guion flojo: se reescribe una vez con el consejo del editor
+            reescribir = (nota <= 4 and intento < 3) or (nota < 7 and intento < 1)  # con error matemático (nota ≤ 4) nunca se publica
+            print(f"[crítico] nota {nota:.1f}" + (f" -> reescribir: {consejo[:90]}" if reescribir else ""))
+            if reescribir:
+                continue
+            if nota <= 4:  # matemática mal: no se publica nunca
                 continue
             g = _normalizar(g)
             break
         except LimiteDiario:
             raise
-        except (KeyError, TypeError, RuntimeError):
+        except (KeyError, TypeError, RuntimeError) as e:
+            print(f"[guion] intento {intento + 1} falló: {type(e).__name__}: {str(e)[:120]}")
             continue
     else:
         raise RuntimeError("Groq no devolvió un guion válido")

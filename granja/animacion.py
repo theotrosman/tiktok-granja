@@ -1005,15 +1005,39 @@ def _hud(img, t, fin, canal, parte, col):
     txt(d, (W - 90, 130), canal.upper(), tam, BLANCO, "mono", borde=3, ancla="r")
 
 
-def _camara(img, t, pulso):
-    """La cámara nunca está quieta: deriva despacio y late con la voz."""
-    z = 1.025 + 0.012 * math.sin(t * 0.8) + 0.012 * pulso
-    th = math.radians(0.7 * math.sin(t * 0.6))
-    px, py = 6 * math.sin(t * 0.5), 5 * math.cos(t * 0.57)
+def _camara(img, t, pulso, golpe=0.0, sacudon=0.0, lado=1):
+    """La cámara nunca está quieta: deriva despacio y late con la voz. En cada corte entra con un golpe de zoom
+    que se ladea (punch-in) y con los remates tiembla (sacudón): dopamina en cada cambio."""
+    z = 1.025 + 0.012 * math.sin(t * 0.8) + 0.012 * pulso + 0.16 * golpe
+    th = math.radians(0.7 * math.sin(t * 0.6) + 2.2 * golpe * lado)
+    r = random.Random(int(t * 30))
+    px = 6 * math.sin(t * 0.5) + sacudon * r.uniform(-16, 16)
+    py = 5 * math.cos(t * 0.57) + sacudon * r.uniform(-16, 16)
     cx, cy = W / 2, H / 2
     a, b = math.cos(th) / z, -math.sin(th) / z
     dd, e = math.sin(th) / z, math.cos(th) / z
     return img.transform((W, H), Image.AFFINE, (a, b, cx + px - a * cx - b * cy, dd, e, cy + py - dd * cx - e * cy), Image.BILINEAR)
+
+
+NOMBRES = {"economista": ("EL ECONOMISTA", (120, 128, 140)), "abogado": ("EL ABOGADO", (30, 30, 36)),
+           "seguro": ("EL DEL SEGURO", (255, 205, 0)), "intendente": ("EL INTENDENTE", (30, 60, 150))}
+
+
+def _quien_habla(img, quien, tl):
+    """Cartelito con el nombre del personaje que está hablando (entra de costado): la gente aprende quién es quién."""
+    if quien not in NOMBRES:
+        return
+    nombre, fondo_col = NOMBRES[quien]
+    q = pop(tl / 0.2)
+    if q <= 0:
+        return
+    a = ancho_txt(nombre, 34) + 40
+    capa = Image.new("RGBA", (int(a) + 24, 80), (0, 0, 0, 0))
+    dc = ImageDraw.Draw(capa)
+    _barra(dc, 6, 6, int(a) + 6, 64, fondo_col, NEGRO, 8)
+    claro = sum(fondo_col) > 450
+    txt(dc, (6 + a / 2, 35), nombre, 34, NEGRO if claro else BLANCO)
+    pegar(img, capa, (W / 2 - (1 - min(q, 1)) * 400, 700), -3, min(q, 1.08))
 
 
 def _capa_marca(texto):
@@ -1025,8 +1049,9 @@ def _capa_marca(texto):
 
 
 class Animador:
-    def __init__(self, escenas, inicios, fin, palabras, nombre_canal, parte=None, marca=None, fondo="formulas", lector=None, portada=None):
+    def __init__(self, escenas, inicios, fin, palabras, nombre_canal, parte=None, marca=None, fondo="formulas", lector=None, portada=None, estilo=None):
         self.fondo, self.lector = fondo, lector
+        self.estilo = estilo or {"acentos": 0, "glitch": 1.0, "marca": True}
         self.portada, self.tam_portada = [], 58
         if portada:  # entra entero en 2 renglones: si no, se achica la letra (nunca se corta el título)
             for tam in (58, 52, 46, 40, 36):
@@ -1039,6 +1064,13 @@ class Animador:
         self.starts = sorted(w["t"] for w in palabras)
         self.marca = _capa_marca(marca) if marca else None
         self._primero = None
+
+    def _inicio_turno(self, i):
+        """Cuándo empezó a hablar el que habla en la escena i (sus escenas seguidas cuentan como un solo turno)."""
+        q = self.escenas[i].get("habla")
+        while i > 0 and self.escenas[i - 1].get("habla") == q:
+            i -= 1
+        return self.inicios[i]
 
     def _idx(self, t):
         i = 0
@@ -1069,7 +1101,7 @@ class Animador:
         ini = self.inicios[i]
         fin = self.inicios[i + 1] if i + 1 < len(self.inicios) else self.fin
         p, tl = c01((t - ini) / max(0.1, fin - ini)), t - ini
-        col = ACENTOS[i % 4]
+        col = ACENTOS[(i + self.estilo.get("acentos", 0)) % 4]
         k_ = bisect.bisect_right(self.starts, t) - 1
         pulso = math.exp(-(t - self.starts[k_]) * 9) if k_ >= 0 else 0.0
 
@@ -1085,10 +1117,15 @@ class Animador:
         except Exception:  # un visual mal armado nunca rompe el video: se muestra su texto principal, no los datos crudos
             principal = next((str(vis[k]) for k in ("texto", "cartel", "titulo", "expr") if vis.get(k)), "")
             esc_texto_grande(img, d, {"texto": principal[:40] or " ".join(esc.get("narracion", "").split()[:3]).upper()}, p, tl, col, t, i)
-        img = _camara(img, t, pulso)
-        _hud(img, t, self.fin, self.canal, self.parte, col)
+        golpe = math.exp(-tl * 14) if (i > 0 or t > 0.15) else 0.0  # el cuadro 0 (miniatura) queda limpio
+        sacudon = math.exp(-tl * 7) * (1.0 if esc.get("reaccion") else 0.0) + 0.5 * pulso * (1.0 if esc.get("habla") else 0.0)
+        img = _camara(img, t, pulso, golpe, sacudon, 1 if i % 2 else -1)
+        _hud(img, t, self.fin, self.canal if self.estilo.get("marca", True) else "", self.parte, col)
+        quien = esc.get("habla")
+        if quien in NOMBRES:
+            _quien_habla(img, quien, t - self._inicio_turno(i))
         # glitch: fuerte en el hook, corto en cada corte, un poquito con cada palabra
-        glitch = 0.5 * math.exp(-tl * 12) + 0.12 * pulso + (0.9 * math.exp(-tl * 4) if i == 0 else 0.0)
+        glitch = self.estilo.get("glitch", 1.0) * 0.5 * math.exp(-tl * 12) + 0.12 * pulso + (0.9 * math.exp(-tl * 4) if i == 0 else 0.0)
         if t < 0.15:  # el primer cuadro es la miniatura del perfil: limpio, sin glitch
             glitch *= t / 0.15
         img = post(img, t, glitch, i)
