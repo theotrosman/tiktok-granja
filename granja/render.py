@@ -65,6 +65,12 @@ SEGUIR = [
     "Seguime, que el intendente ya firmó otro decreto.",
     "Si te sirvió, seguime: hay un pueblo entero que no sabe matemática.",
 ]
+SEGUIR_DILEMA = [
+    "Seguime, que mañana le ofrecen otra cosa al economista. Y la va a cagar.",
+    "Seguime: hay más ofertas con trampa, y el elenco cae en todas.",
+    "¿Vos qué elegías? Comentá y seguime para el próximo dilema.",
+    "Si elegiste bien, seguime. Si elegiste mal, seguime más.",
+]
 GUARDAR = [
     "Guardalo para el parcial y seguime, que vienen más trucos.",
     "Guardá este video, que en el parcial no te vas a acordar. Y seguime.",
@@ -89,7 +95,10 @@ def agregar_seguir(escenas, g):
         return escenas
     r = random.Random(str(g.get("id") or g.get("titulo")))
     k, n = g.get("parte") or (1, 1)
-    frase = r.choice(GUARDAR) if es_truco(escenas) else (r.choice(SEGUIR_SERIE).format(k=k + 1) if k < n else r.choice(SEGUIR))
+    if g.get("formato") == "dilema":
+        frase = r.choice(SEGUIR_DILEMA)
+    else:
+        frase = r.choice(GUARDAR) if es_truco(escenas) else (r.choice(SEGUIR_SERIE).format(k=k + 1) if k < n else r.choice(SEGUIR))
     cielo = next(((e.get("visual") or {}).get("cielo") for e in reversed(escenas) if (e.get("visual") or {}).get("tipo") == "pueblo3d"), "dia")
     nueva = {"narracion": frase, "mood": "feliz", "reaccion": None, "habla": None, "seguir": True,
              "visual": {"tipo": "pueblo3d", "cielo": cielo or "dia", "camara": ["primer"], "accion": "saluda",
@@ -292,6 +301,7 @@ def _renderizar(g, w, id_, salida_dir):
     escenas = asignar_elenco(agregar_seguir([dict(e) for e in (reddit.escenas(g) if foro else []) + g["escenas"]], g))
     if foro:
         g["formato"] = "reddit_biblioteca"
+    hook_propio = g.get("formato") == "dilema" or bool(g.get("hook_propio"))  # el primer cuadro ya es el hook: sin título ni adelanto encima
     for e in escenas:
         if isinstance(e.get("visual"), dict):
             e["visual"] = limpiar_visual(e["visual"])
@@ -303,14 +313,15 @@ def _renderizar(g, w, id_, salida_dir):
     narrador = g.get("voz", config.VOZ_NARRADOR)
     if narrador in voz.VOCES_ELENCO:  # el narrador nunca suena igual que un personaje
         narrador = config.VOZ_NARRADOR
-    for intento in range(4):  # el servicio de voz a veces devuelve un audio vacío: se reintenta antes de rendirse
+    for intento, espera in enumerate((5, 20, 60, 150)):  # el servicio de voz a veces se cae un rato: se reintenta con paciencia
         try:
             palabras = voz.narrar_escenas(escenas, narrador, w / "voz.mp3", g.get("velocidad", "+10%"), g.get("tono", "+0Hz"))
             if palabras and _duracion(w / "voz.mp3") > 1:
                 break
-        except (RuntimeError, subprocess.CalledProcessError):
-            pass
-        time.sleep(5 * (intento + 1))
+            print(f"[voz] intento {intento + 1}: audio vacío")
+        except Exception as ex:  # noqa: BLE001  (cualquier error del servicio: se reintenta)
+            print(f"[voz] intento {intento + 1}: {type(ex).__name__}: {str(ex)[:120]}")
+        time.sleep(espera)
     else:
         raise RuntimeError("el servicio de voz no devolvió audio después de 4 intentos")
 
@@ -324,7 +335,7 @@ def _renderizar(g, w, id_, salida_dir):
     _ass(palabras, w / "subs.ass", dur, estilo, inicios[1:])
     fondo, lector = g.get("fondo", "formulas"), None
     if fondo == "clip":
-        clip = random.choice(clips_de_fondo())
+        clip = next((c for c in clips_de_fondo() if c.stem == g.get("clip")), None) or random.choice(clips_de_fondo())
         ini = random.uniform(0, max(0.0, _duracion(clip) - dur - 2))
         lector = _Lector(clip, ini)
         try:  # crédito del creador del fondo (las licencias CC BY lo piden)
@@ -334,13 +345,13 @@ def _renderizar(g, w, id_, salida_dir):
         except (OSError, ValueError):
             pass
     an = Animador(escenas, inicios, dur, palabras, config.NOMBRE_CANAL, g.get("parte"), config.MARCA if estilo["marca"] else None,
-                  fondo, lector, portada(g) if estilo["portada"] and not foro else None, estilo)
+                  fondo, lector, portada(g) if estilo["portada"] and not (foro or hook_propio) else None, estilo)
     for e in escenas:  # el desafío final con 3 segundos de cuenta: 5 era tiempo muerto justo donde el video puede dar la vuelta
         v = e.get("visual") or {}
         if v.get("tipo") == "cuenta" and int(v.get("desde") or 5) > 3:
             e["visual"] = dict(v, desde=3)
     truco = None if foro else adelanto_truco(escenas)
-    an.adelanto = None if foro else (truco if truco is not None else climax(escenas))  # con foro, el gancho es el chisme
+    an.adelanto = None if (foro or hook_propio) else (truco if truco is not None else climax(escenas))  # con foro, el gancho es el chisme
     an.cartel_adelanto = "GUARDÁ ESTE TRUCO" if truco is not None else "ESTO TERMINA MAL"
     g["es_truco"] = truco is not None
     from . import red
@@ -392,6 +403,6 @@ def _renderizar(g, w, id_, salida_dir):
     if proc.returncode:
         raise RuntimeError((w / "ffmpeg.log").read_text()[-1500:])
     destino.with_suffix(".json").write_text(json.dumps(
-        {k: g.get(k) for k in ("titulo", "descripcion", "hashtags", "parte", "formato", "fondo", "voz", "tema", "hook", "rasgos", "es_truco")}, ensure_ascii=False))
+        {k: g.get(k) for k in ("titulo", "descripcion", "hashtags", "parte", "formato", "fondo", "voz", "tema", "hook", "rasgos", "es_truco", "prioridad")}, ensure_ascii=False))
     shutil.move(str(parcial), str(destino))  # el mp4 aparece en la cola al final: nunca hay videos a medias
     return destino

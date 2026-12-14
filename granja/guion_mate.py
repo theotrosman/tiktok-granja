@@ -75,8 +75,8 @@ def nivel_que_toca():
     return "secundario" if random.random() < 1 / 3 else "facu"
 # voces del narrador (las del elenco quedan reservadas para los personajes: ver voz.ELENCO)
 VOCES = ["es-AR-TomasNeural", "es-UY-MateoNeural", "es-AR-ElenaNeural", "es-UY-ValentinaNeural", "es-CO-GonzaloNeural", "es-US-AlonsoNeural"]
-TIPOS = {"texto_grande", "ecuacion", "grafico", "numero", "figura", "lista", "barras", "personas", "simulacion", "recta", "flujo", "circulos", "reddit", "tangente", "riemann", "aldea", "cuenta", "pueblo3d", "mnemo", "ronda", "tabla_di", "sarrus", "escalera"}
-ILUSTRADOS = {"tangente", "riemann", "barras", "personas", "simulacion", "recta", "flujo", "circulos", "grafico", "figura", "numero", "mnemo", "ronda", "tabla_di", "sarrus", "escalera"}
+TIPOS = {"texto_grande", "ecuacion", "grafico", "numero", "figura", "lista", "barras", "personas", "simulacion", "recta", "flujo", "circulos", "reddit", "tangente", "riemann", "aldea", "cuenta", "pueblo3d", "mnemo", "ronda", "tabla_di", "sarrus", "escalera", "boton", "versus"}
+ILUSTRADOS = {"tangente", "riemann", "barras", "personas", "simulacion", "recta", "flujo", "circulos", "grafico", "figura", "numero", "mnemo", "ronda", "tabla_di", "sarrus", "escalera", "boton", "versus"}
 MOODS = {"feliz", "enojado", "loco", "asombrado"}
 HABLAN = {"economista", "abogado", "seguro", "intendente"}
 GROSERIAS = re.compile(r"pelotud|put[ao]|mierda|carajo|boludo|forro|concha|hdp|culo|garcha|choto", re.I)
@@ -98,6 +98,7 @@ FORMATOS = {
     "magia": (0, "FORMATO: TRUCO DE MAGIA. Abrí con 'pensá un número, no me lo digas' y un truco matemático que lo adivina; recién en la segunda mitad revelás por qué funciona (ahí está la clase)."),
     "noticia": (0, "FORMATO: NOTICIA URGENTE. Abrí como un noticiero dramático: 'URGENTE: científicos confirman que...' con un hecho matemático real que suena a locura; después explicás cómo se sabe."),
     "polemica": (0, "FORMATO: TOMA POLÉMICA. Abrí con una afirmación matemática verdadera que suena a herejía y que va a generar peleas en los comentarios; la defendés con pruebas. Cerrá pidiendo que elijan bando."),
+    "dilema": (0, "FORMATO: DILEMA CON TRAMPA. Escena 1: 'A [alguien del elenco] le ofrecieron [algo tentador y concreto, con número] cada vez que [acción simple]' o 'le dieron a elegir: [A] o [B]' (máx 15 palabras); el visual de la escena 1 es el OBJETO del dilema: 'boton' (botón rojo con cartel, 'mano':'duda') o 'versus' (las dos opciones). Escena 2: 'Pero...' la trampa o la regla que lo complica (antes del segundo 6). Después un personaje elige mal con seguridad total (diálogo con 'habla'), la matemática muestra por qué con visuales que cuentan ('numero' con 'escala':'log' para lo que se duplica, 'barras', 'versus' con 'gana', 'boton' con 'mano':'toca' y 'premio'), un giro catastrófico al final y el desafío es una VARIANTE del dilema ('¿y con 19 días, cuál elegís?') para que la gente comente qué elegía. Usá SOLO dilemas con la matemática correcta; si dudás, elegí uno de 'dilemas_verificados' y cambiale el personaje, el premio y el giro."),
     "truco": (0, "FORMATO: TRUCO PARA MEMORIZAR (lo que la gente se guarda y usa en el parcial). Hook: el problema concreto ('nunca te acordás la fórmula de partes', 'el economista integró mal y quebró el pueblo'). La historia del elenco CREA la necesidad del truco: un personaje lo hace mal (el error clásico), y el truco aparece escrito en un 'cartel' del pueblo y se muestra con un visual de truco ('mnemo' para frases y siglas, 'ronda' para ciclos, 'tabla_di' para integración tabular, 'sarrus' para determinantes, 'escalera' para valores que suben). Después se aplica UNA vez a un ejemplo real paso a paso, y el desafío es usar el truco. Usá SOLO trucos que sean correctos; si no estás seguro, elegí uno de 'trucos_verificados'. Nada de explicar por arriba: el truco tiene que quedar entendido y listo para usar."),
     "confesion": (0, "FORMATO: CONFESIÓN. Abrí con 'confieso que...' algo ridículo y personal relacionado con este tema, y de ahí pasás a la clase como si te estuvieras justificando."),
 }
@@ -123,6 +124,21 @@ TRUCOS = [
     "Bayes con frecuencias: imaginá 10.000 personas y contá positivos verdaderos sobre todos los positivos",
     "Taylor alrededor de 0: cada término es la derivada n-ésima en 0, sobre n factorial, por x a la n",
     "Criterio de la segunda derivada: positiva → mínimo (carita feliz ∪), negativa → máximo (carita triste ∩)",
+]
+
+DILEMAS = [
+    "Un millón hoy o un peso que se duplica cada día 30 días: el peso da 2^30 − 1 = 1.073.741.823 (con 19 días conviene el millón: 524.287; con 20 ya no: 1.048.575)",
+    "Botón que paga 100.000 y cada toque la mitad: nunca pasa de 200.000 (serie geométrica a/(1−r)); si paga 1, ½, ⅓, ¼… (armónica) crece sin techo, pero el millón recién al toque 12.367",
+    "Botón: un millón por toque, pero 1 en 6 de perder todo lo ganado: conviene tocar mientras lo que tenés sea menos de 5 millones (5/6·1M > 1/6·W)",
+    "Doblar una hoja de 0,1 mm: 42 dobleces pasan la Luna (439.805 km); 10 dobleces = 10 cm; 51 llegan al Sol",
+    "Banco al 100% anual: cobrando 1 vez ×2; cada mes ×2,613; cada día ×2,7146; cada segundo ×2,71828: el tope es e",
+    "Terreno con 100 m de alambre: rectángulo máximo 25×25 = 625 m² (derivada de x(50−x)); círculo 795,8 m²; contra un río 25×50 = 1250 m²",
+    "Apuesta del cumpleaños: con 23 personas 50,7% de que dos coincidan; con 30, 70,6%; con 50, 97% (253 parejas con 23)",
+    "Monty Hall: tres puertas, abren una vacía y te ofrecen cambiar: cambiando ganás 2/3 de las veces",
+    "Hotel infinito lleno: llega uno más y cada huésped pasa de n a n+1; llegan infinitos y cada uno pasa de n a 2n",
+    "Paradoja de la ruina: apostar siempre a duplicar (martingala) gana poquito casi siempre y pierde todo de golpe; en la ruleta cada apuesta pierde 1/37 en promedio",
+    "Cuál es más: 2^10 o 10^3? 1024 contra 1000",
+    "Un ajedrez con un grano de arroz en la primera casilla y el doble en cada una: 2^64 − 1 ≈ 18 trillones de granos",
 ]
 
 PLAN = """Sos docente de matemática de secundaria y de universidad (primeros años) y armás cursos cortos para TikTok pensados para estudiantes que rinden estos temas. Dividí el tema en 3 a 5 partes (cada parte es un video de un minuto) para que un alumno aprenda de verdad, de lo más básico a lo aplicado. Cada parte enseña UNA sola idea y se apoya en la anterior. Al menos una parte es un TRUCO concreto para memorizar o resolver rápido (una regla mnemotécnica, una tabla, un ciclo), no una explicación por arriba. Escribí en {idioma}.
@@ -163,6 +179,8 @@ VISUALES (uno por escena, en "visual"):
 - {{"tipo":"riemann","expr":"x**2","xmin":0,"xmax":3,"a":0,"b":3}}  (el área bajo la curva entre a y b se llena de rectángulos cada vez más finos y muestra el área aproximada: obligatorio para explicar integrales)
 - {{"tipo":"aldea","casas":10,"marcadas":9,"etiqueta":"casas sin plata"}}  (pueblo en 3D con 2 a 16 casitas de bloques que aparecen una por una; las 'marcadas' saltan en rosa: proporciones, crecimiento, conteos, reparto; ideal para 'En este pueblo...')
 - {{"tipo":"pueblo3d","cartel":"PROHIBIDO DIVIDIR POR 0","personajes":3,"accion":"asusta","cielo":"dia","texto":"÷ 0"}}  (escena 3D de pueblo con personajes de bloques; "cartel" máx 28 caracteres con la regla del pueblo; "personajes" 1 a 5; "accion" del protagonista: saluda, salta, corre, cae, asusta, explota, baila o rie; "cielo": dia, noche, rojo, lluvia o nieve (el clima acompaña la historia: lluvia para la tragedia, nieve para lo raro); "camara": un plano o una lista de 1 a 3 planos que se suceden en la escena, elegidos según lo que pasa: general, primer (primer plano del protagonista), orbita, bajo, grua, lateral, hombro (sobre el hombro mirando al monstruo), monstruo, puente, rio, tras, crash; "edificio": "MUNICIPALIDAD", "TRIBUNAL" u otro nombre (edificio con columnas al fondo de la calle, para el comité, juicios, trámites); "comercios": {{"izq":"KIOSCO","der":"ALMACÉN","izq_n":[3,8],"der_n":[1,16]}} (dos locales enfrentados con su stock que cambia en la escena); "puente": "rompe" (el puente del río se parte); "personajes" también puede ser una lista [{{"x":-1.6,"z":0.5,"accion":"señala","quien":"economista"}}] ("quien": yo, economista, abogado, seguro o intendente; cada uno tiene siempre la misma ropa: el economista de traje gris, corbata roja, anteojos y maletín; el abogado de traje negro, moño y barba canosa; el del seguro con chomba amarilla y gorra; el intendente con banda y bigote; yo con buzo verde y auriculares; si no lo ponés se deduce de quién nombra la narración) (x entre -5 y 5, z entre -2 y 5); "monstruo": {{"z0":60,"z1":40,"acelera":true,"ruge":true}} (monstruo gigante que camina hacia el pueblo; z más grande = más lejos, el río está en z=28 y el pueblo en z<12; "acelera" lo hace ir cada vez más rápido; "explota":true lo hace estallar; "cae":true lo tira al río junto con "puente":"rompe"; "esc" su tamaño, 0.5 a 1.6; si z1>z0 se va caminando); "balanza": {{"izq":3,"caja_x":true,"der":11}} (balanza gigante con cubos y una caja x); "texto" opcional máx 8 caracteres flotando en grande; en cualquier formato: es donde actúa el elenco)
+- {{"tipo":"boton","cartel":"NO TOCAR","mano":"duda","riesgo":"1 en 6: perdés todo"}}  (DILEMA: botón rojo gigante con cartel; 'mano':'duda' tiembla encima, 'mano':'toca' lo aprieta con 'premio' ('+$1.000.000' o 'PERDISTE TODO'); opcional 'contador' arriba)
+- {{"tipo":"versus","a":"$1.000.000 hoy","b":"$1 que se duplica","sub_a":"en efectivo","sub_b":"cada día, 30 días","gana":"b"}}  (DILEMA: dos opciones con VS; sin 'gana' late un '?', con 'gana' la otra se tacha)
 - {{"tipo":"mnemo","pares":[["Un día","∫ u·dv"],["una vaca","u·v"],["sin cola","− ∫"],["vestida de uniforme","v·du"]],"formula":"∫ u·dv = u·v − ∫ v·du"}}  (TRUCO: cada pedazo de la frase o sigla para memorizar se ilumina y aparece su pedazo de fórmula; 2 a 5 pares, palabra máx 22 y pedazo máx 16 caracteres; al final la fórmula entera)
 - {{"tipo":"ronda","items":["sen","cos","−sen","−cos"],"etiqueta":"derivar"}}  (TRUCO: un ciclo que se repite, en círculo con una flecha que gira; 3 a 6 ítems)
 - {{"tipo":"tabla_di","d":["x²","2x","2","0"],"i":["eˣ","eˣ","eˣ","eˣ"],"resultado":"x²eˣ − 2xeˣ + 2eˣ + C"}}  (TRUCO: integración tabular con flechas en diagonal y signos alternados)
@@ -297,6 +315,10 @@ def _valido(v):
             return isinstance(v.get("pasos"), list) and len(v["pasos"]) >= 2
         if t == "reddit":
             return bool(str(v.get("titulo", "")).strip())
+        if t == "boton":
+            return True
+        if t == "versus":
+            return bool(str(v.get("a", "")).strip()) and bool(str(v.get("b", "")).strip())
         if t == "mnemo":
             ps = v.get("pares") if isinstance(v.get("pares"), list) else []
             return 2 <= len(ps) <= 5 and all(isinstance(x, list) and len(x) == 2 for x in ps)
@@ -378,13 +400,15 @@ def generar():
         fmt = os.getenv("FORMATO")
     elif clips_de_fondo() and random.random() < 0.2:
         fmt = "reddit_joda"
+    elif random.random() < 0.35:  # dilema con trampa: el hook que más retiene (objeto misterioso + oferta + trampa)
+        fmt = "dilema"
     elif random.random() < 0.4:  # trucos para memorizar: lo que la gente se lleva y guarda (y lo que más se comparte)
         fmt = "truco"
     else:  # la red neuronal (si ya aprendió de la retención) decide; si no, el bandido de las métricas
         from . import red
         ops = [f for f in FORMATOS if f != "reddit_joda"]
         base = red.rasgos([{"narracion": "uno dos tres cuatro cinco seis siete ocho", "visual": {"tipo": "pueblo3d"}}] * 10)
-        ops = [f for f in ops if f != "truco"]
+        ops = [f for f in ops if f not in ("truco", "dilema")]
         fmt = red.elegir(ops, lambda f: dict(base, **{"formato=" + f: 1.0})) or cerebro.elegir("formato", ops)
     _, regla = FORMATOS[fmt]
     cerebro.aprender(_llamar, cliente)
@@ -397,13 +421,15 @@ def generar():
         from . import tramas
         clave, texto_trama = tramas.elegir()
         contexto["trama_de_este_video"] = texto_trama
-    if fmt == "truco":
-        contexto["trucos_verificados"] = TRUCOS
         print(f"[trama] {clave}")
         from . import biblioteca  # un guion escrito a mano como vara de calidad (otra trama y otro tema: no copiar, igualar el nivel)
         ej = random.choice([b for b in biblioteca.LISTA if b["tema"] != act["tema"]])
         contexto["ejemplo_de_nivel"] = {"aviso": "NO copies esta historia ni su tema: es solo el nivel de humor, coherencia y uso del pueblo 3D que se espera",
                                         "escenas": [{"narracion": e["narracion"], "visual": e["visual"]} for e in ej["escenas"]]}
+    if fmt == "truco":
+        contexto["trucos_verificados"] = TRUCOS
+    if fmt == "dilema":
+        contexto["dilemas_verificados"] = DILEMAS
     for intento in range(5):
         try:
             ctx = dict(contexto, correcciones_del_editor=consejo) if consejo else contexto

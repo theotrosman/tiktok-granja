@@ -216,9 +216,9 @@ def _barra(d, x0, y0, x1, y1, relleno, sombra_col, off=9):
 def esc_texto_grande(img, d, v, p, tl, col, t, i):
     s = str(v.get("texto", "")).upper()
     tam, lineas = 56, [s]
-    for tam in (104, 92, 80, 70, 60, 50):
+    for tam in (104, 92, 80, 70, 60, 50, 44, 38):
         lineas = envolver(s, tam, 470)
-        if len(lineas) * int(tam * 1.5) <= 470:
+        if len(lineas) * int(tam * 1.5) <= 470 and max(ancho_txt(l, tam) for l in lineas) <= 600:
             break
     palabras = [l.split() for l in lineas]
     total = sum(len(x) for x in palabras)
@@ -337,9 +337,20 @@ def esc_numero(img, d, v, p, tl, col, t, i):
         a, b = float(v.get("desde", 0)), float(v.get("hasta", 100))
     except (TypeError, ValueError):
         a, b = 0, 100
-    x = a + (b - a) * suave(p / 0.8)
-    s = f"{int(round(x)):,}".replace(",", ".")
+    k = suave(p / 0.8)
+    if v.get("escala") == "log" and a > 0 and b > 0:  # lo exponencial se cuenta como crece: lento y después explota
+        x = math.exp(math.log(a) + (math.log(b) - math.log(a)) * k)
+    else:
+        x = a + (b - a) * k
+    try:
+        dec = max(0, min(4, int(v.get("decimales") or 0)))
+    except (TypeError, ValueError):
+        dec = 0
+    s = f"{x:,.{dec}f}".replace(",", "§").replace(".", ",").replace("§", ".")
+    s = f"{v.get('prefijo', '')}{s}{v.get('sufijo', '')}"
     tam = 190 if len(s) <= 4 else (140 if len(s) <= 6 else 96)
+    while tam > 40 and ancho_txt(s, tam) > 640:
+        tam -= 6
     tam = max(10, int(tam * (1 + 0.04 * math.sin(t * 9) * (1 if p < 0.85 else 0))))
     txt(d, (W / 2 + 9, 509), s, tam, col, "negra", borde=0)
     txt(d, (W / 2, 500), s, tam, BLANCO, "negra", borde=8, borde_col=NEGRO)
@@ -1123,9 +1134,170 @@ def esc_escalera(img, d, v, p, tl, col, t, i):
     d.ellipse((bx - 16, by - 16, bx + 16, by + 16), fill=ACIDO, outline=NEGRO, width=4)  # la pelotita que sube los escalones
 
 
+# ---------- visuales del formato DILEMA ----------
+PIEL, PIEL_OSC = (255, 206, 165), (214, 150, 110)
+
+
+def _dedo(d, x, y_punta, ang=0.0):
+    """Dedo índice de dibujito que baja desde arriba (la punta en y_punta)."""
+    dx = math.sin(ang) * 30
+    d.rounded_rectangle((x - 30 + dx, y_punta - 230, x + 30 + dx, y_punta + 4), 30, fill=PIEL, outline=NEGRO, width=6)
+    d.rounded_rectangle((x - 75 + dx * 1.6, y_punta - 420, x + 75 + dx * 1.6, y_punta - 200), 48, fill=PIEL, outline=NEGRO, width=6)
+    d.line((x - 20 + dx, y_punta - 170, x + 20 + dx, y_punta - 170), fill=PIEL_OSC, width=5)
+    d.rounded_rectangle((x - 18 + dx, y_punta - 52, x + 18 + dx, y_punta - 6), 12, fill=(255, 232, 214), outline=PIEL_OSC, width=3)
+
+
+def esc_boton(img, d, v, p, tl, col, t, i):
+    """EL objeto del hook: un botón rojo gigante sobre un pedestal con cartel (NO TOCAR). Opcional: un dedo que duda o
+    que lo aprieta (con flash y el premio que salta), un contador arriba y el riesgo en rosa."""
+    cx, cy = W / 2, 590
+    toca = v.get("mano") == "toca"
+    duda = v.get("mano") == "duda"
+    t_toque = 0.36
+    hundido = 0.0
+    if toca:
+        q = (p - t_toque) / 0.06
+        hundido = c01(q) if p < t_toque + 0.16 else c01(1 - (p - t_toque - 0.16) / 0.08)
+    # resplandor que late (más fuerte justo antes del toque)
+    brillo = 0.55 + 0.45 * math.sin(t * 7) ** 2
+    capa = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    dc = ImageDraw.Draw(capa)
+    for k in range(7, 0, -1):
+        a = int(26 * brillo * (8 - k) / 7)
+        dc.ellipse((cx - 170 - k * 26, cy - 90 - k * 18, cx + 170 + k * 26, cy + 70 + k * 18), fill=(255, 40, 40, a))
+    img.paste(capa, (0, 0), capa)
+    # pedestal con franjas de peligro y el cartel
+    d.polygon([(cx - 175, cy + 30), (cx + 175, cy + 30), (cx + 215, cy + 300), (cx - 215, cy + 300)], fill=(40, 42, 52), outline=NEGRO)
+    d.rectangle((cx - 215, cy + 300, cx + 215, cy + 322), fill=(25, 26, 32))
+    placa = (cx - 165, cy + 120, cx + 165, cy + 210)
+    d.rectangle(placa, fill=(255, 214, 0), outline=NEGRO, width=6)
+    for k in range(-6, 12):  # franjas negras en diagonal, recortadas a la placa
+        x0 = placa[0] + k * 34
+        poly = [(x0, placa[1]), (x0 + 17, placa[1]), (x0 + 17 - 40, placa[3]), (x0 - 40, placa[3])]
+        poly = [(min(max(px, placa[0]), placa[2]), py) for px, py in poly]
+        d.polygon(poly, fill=NEGRO)
+    cartel = str(v.get("cartel") or "NO TOCAR")[:14].upper()
+    tam = 50
+    while tam > 22 and ancho_txt(cartel, tam) > 290:
+        tam -= 3
+    d.rectangle((cx - ancho_txt(cartel, tam) / 2 - 14, cy + 165 - tam * 0.62, cx + ancho_txt(cartel, tam) / 2 + 14, cy + 165 + tam * 0.62), fill=(255, 214, 0))
+    txt(d, (cx, cy + 165), cartel, tam, NEGRO)
+    # aro metálico + domo rojo (se hunde al apretarlo)
+    d.ellipse((cx - 185, cy - 25, cx + 185, cy + 75), fill=(150, 155, 165), outline=NEGRO, width=6)
+    d.ellipse((cx - 160, cy - 12, cx + 160, cy + 58), fill=(90, 92, 100))
+    y_top = cy - 70 + hundido * 34
+    d.rectangle((cx - 150, y_top + 30, cx + 150, cy + 22), fill=(170, 0, 20))
+    d.ellipse((cx - 150, cy - 12, cx + 150, cy + 52), fill=(170, 0, 20), outline=NEGRO, width=5)
+    d.ellipse((cx - 150, y_top - 10, cx + 150, y_top + 70), fill=(235, 20, 40), outline=NEGRO, width=6)
+    d.ellipse((cx - 95, y_top + 2, cx - 5, y_top + 30), fill=(255, 140, 150))
+    # el dedo: duda (tiembla arriba) o aprieta
+    if duda:
+        _dedo(d, cx + 10, 455 + 14 * math.sin(t * 11) + 6 * math.sin(t * 23), 0.08 * math.sin(t * 5))
+    elif toca:
+        baja = suave(p / t_toque)
+        y = 180 + (cy - 72 - 180) * baja + hundido * 34
+        if p > t_toque + 0.24:
+            y -= 220 * suave((p - t_toque - 0.24) / 0.2)
+        _dedo(d, cx + 10, y)
+    # contador y riesgo arriba (encima del dedo)
+    if v.get("contador"):
+        s_ = str(v["contador"])[:20]
+        a = ancho_txt(s_, 46) + 40
+        _barra(d, cx - a / 2, 250, cx + a / 2, 318, BLANCO, NEGRO, 8)
+        txt(d, (cx, 284), s_, 46, NEGRO)
+    if v.get("riesgo"):
+        q = pop((p - 0.08) / 0.14)
+        if q > 0:
+            s_ = str(v["riesgo"])[:24].upper()
+            tam_r = 38
+            while tam_r > 22 and ancho_txt(s_, tam_r) > 600:
+                tam_r -= 2
+            a = ancho_txt(s_, tam_r) + 40
+            capa = Image.new("RGBA", (int(a) + 30, 90), (0, 0, 0, 0))
+            dr = ImageDraw.Draw(capa)
+            _barra(dr, 6, 6, a + 6, 74, ROSA, NEGRO, 8)
+            txt(dr, ((a + 12) / 2, 40), s_, tam_r, BLANCO)
+            pegar(img, capa, (cx, 365), math.sin(t * 3) * 2, min(q, 1.08))
+    # el premio salta al apretar (rosa si es pérdida) + flash
+    if toca and p > t_toque:
+        q = (p - t_toque) / 0.5
+        prem = str(v.get("premio") or "")[:22]
+        if prem:
+            malo = prem.startswith(("−", "-")) or "PERD" in prem.upper()
+            tam_p = 64
+            while tam_p > 30 and ancho_txt(prem, tam_p) > 640:
+                tam_p -= 4
+            yp = 420 - 90 * suave(q)
+            txt(d, (cx + 6, yp + 6), prem, int(tam_p * min(pop(q / 0.25), 1.08)), NEGRO)
+            txt(d, (cx, yp), prem, int(tam_p * min(pop(q / 0.25), 1.08)), ROSA if malo else ACIDO, borde=7, borde_col=NEGRO)
+        fl = 1 - (p - t_toque) / 0.025
+        if 0 < fl <= 1:
+            img.paste((255, 255, 255), (0, 0, W, H), Image.new("L", (W, H), int(110 * fl)))
+
+
+def _tarjeta(s, sub, c, ancho=600, alto=230):
+    capa = Image.new("RGBA", (ancho + 24, alto + 24), (0, 0, 0, 0))
+    dc = ImageDraw.Draw(capa)
+    _barra(dc, 4, 4, ancho, alto, BLANCO, c, 12)
+    s = str(s).upper()
+    for tam in (68, 60, 52, 46, 40, 34):
+        ls = envolver(s, tam, ancho - 70)
+        if len(ls) <= 2 and max(ancho_txt(l, tam) for l in ls) <= ancho - 50:
+            break
+    y0 = (alto + 8) / 2 - (len(ls) - 1) * tam * 0.6 - (22 if sub else 0)
+    for k, l in enumerate(ls[:2]):
+        txt(dc, ((ancho + 8) / 2, y0 + k * tam * 1.2), l, tam, NEGRO)
+    if sub:
+        sub = str(sub)[:34]
+        tam_s = 30
+        while tam_s > 18 and ancho_txt(sub, tam_s, "mono") > ancho - 60:
+            tam_s -= 2
+        txt(dc, ((ancho + 8) / 2, alto - 40), sub, tam_s, (70, 70, 85), "mono")
+    return capa
+
+
+def esc_versus(img, d, v, p, tl, col, t, i):
+    """Dilema de dos opciones, una arriba de la otra con un VS en el medio. Si 'gana' es 'a' o 'b', al final la
+    ganadora crece con un tilde y la otra se apaga con una cruz; si no, el VS late con un signo de pregunta."""
+    gana = v.get("gana")
+    for k, (lado, c, y, desde) in enumerate((("a", CIAN, 340, -1), ("b", ROSA, 700, 1))):
+        q = suave((p - k * 0.1) / 0.16)
+        if q <= 0:
+            continue
+        capa = _tarjeta(v.get(lado, "?"), v.get("sub_" + lado, ""), c)
+        fin = p > 0.55 and gana in ("a", "b")
+        esc = 1.0
+        if fin:
+            f = suave((p - 0.55) / 0.12)
+            esc = 1 + 0.07 * f if gana == lado else 1 - 0.06 * f
+        x = W / 2 + desde * (1 - q) * 700
+        pegar(img, capa, (x, y), (math.sin(t * 2 + k) * 1.2) if not fin else 0, esc)
+        if fin:
+            f = suave((p - 0.55) / 0.12)
+            if gana == lado:
+                d.ellipse((x + 230, y - 140, x + 310, y - 60), fill=ACIDO, outline=NEGRO, width=6)
+                txt(d, (x + 270, y - 100), "✓", int(52 * pop((p - 0.55) / 0.12)), NEGRO)
+            else:
+                sombra = Image.new("L", (W, H), 0)
+                ImageDraw.Draw(sombra).rectangle((x - 300, y - 115, x + 300, y + 115), fill=int(150 * f))
+                img.paste((10, 10, 15), (0, 0, W, H), sombra)
+                g = 14
+                d.line((x - 120 * f, y - 80 * f, x + 120 * f, y + 80 * f), fill=ROSA, width=g)
+                d.line((x - 120 * f, y + 80 * f, x + 120 * f, y - 80 * f), fill=ROSA, width=g)
+    q = pop((p - 0.15) / 0.12)
+    if q > 0:
+        r = 62 * min(q, 1.1) * (1 + 0.06 * math.sin(t * 8))
+        d.ellipse((W / 2 - r, 520 - r, W / 2 + r, 520 + r), fill=NEGRO, outline=ACIDO, width=7)
+        txt(d, (W / 2, 520), "VS" if gana in ("a", "b") or int(t * 1.6) % 2 == 0 else "?", int(50 * min(q, 1.1)), ACIDO)
+
+
+def esc_nada(img, d, v, p, tl, col, t, i):
+    """Solo el fondo (gameplay) con los subtítulos: el formato clásico de historia de reddit."""
+
+
 ESCENAS = {"texto_grande": esc_texto_grande, "ecuacion": esc_ecuacion, "grafico": esc_grafico,
            "numero": esc_numero, "figura": esc_figura, "lista": esc_lista, "barras": esc_barras, "personas": esc_personas,
-           "simulacion": esc_simulacion, "recta": esc_recta, "flujo": esc_flujo, "circulos": esc_circulos, "reddit": esc_reddit, "pueblo3d": esc_pueblo3d, "aldea": esc_aldea, "cuenta": esc_cuenta, "tangente": esc_tangente, "riemann": esc_riemann, "mnemo": esc_mnemo, "ronda": esc_ronda, "tabla_di": esc_tabla_di, "sarrus": esc_sarrus, "escalera": esc_escalera}
+           "simulacion": esc_simulacion, "recta": esc_recta, "flujo": esc_flujo, "circulos": esc_circulos, "reddit": esc_reddit, "pueblo3d": esc_pueblo3d, "aldea": esc_aldea, "cuenta": esc_cuenta, "tangente": esc_tangente, "riemann": esc_riemann, "mnemo": esc_mnemo, "ronda": esc_ronda, "tabla_di": esc_tabla_di, "sarrus": esc_sarrus, "escalera": esc_escalera, "boton": esc_boton, "versus": esc_versus, "nada": esc_nada}
 
 
 # ---------- elementos fijos ----------

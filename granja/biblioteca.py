@@ -588,6 +588,8 @@ GUIONES = (
 LISTA = [g for c in GUIONES for g in c]
 from .trucos import LISTA as _TRUCOS  # noqa: E402  (cursos de trucos para memorizar, ver granja/trucos.py)
 LISTA += _TRUCOS
+from .dilemas import LISTA as _DILEMAS  # noqa: E402  (dilemas con trampa, ver granja/dilemas.py)
+LISTA += _DILEMAS
 
 
 def _hechos():

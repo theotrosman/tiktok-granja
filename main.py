@@ -101,6 +101,13 @@ def elegir_de_la_cola(pendientes):
     from granja import red
     from granja.guion_mate import nivel
 
+    for v in pendientes:  # un video pedido a mano (prioridad) sale antes que todo
+        try:
+            if json.loads(v.with_suffix(".json").read_text()).get("prioridad"):
+                return v
+        except (OSError, ValueError):
+            pass
+
     def nivel_de(v):
         try:
             return nivel(json.loads(v.with_suffix(".json").read_text()).get("tema"))

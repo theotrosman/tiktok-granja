@@ -59,7 +59,9 @@ def humanizar(meta):
         d = d.replace(" · Parte ", ". parte ").replace("Parte ", "parte ")
     if r.random() < 0.35:
         d = d[:1].lower() + d[1:]
-    if meta.get("es_truco") and r.random() < 0.8:
+    if meta.get("formato") == "dilema" and r.random() < 0.85:  # pregunta directa: comentar es contestar A o B
+        d = d.rstrip(".?¿ ") + r.choice([". ¿vos qué elegías?", ". ¿lo tocabas?", " (comentá qué hacías)", ". yo elegía mal 💀"])
+    elif meta.get("es_truco") and r.random() < 0.8:
         d = d.rstrip(".") + r.choice([". guardalo para el parcial 📌", " (guardalo)", ". mandáselo al que se lo olvida siempre", " 📌"])
     elif r.random() < 0.3:
         d = d.rstrip(".") + r.choice(["", " jaja", " 💀", " 😭", " (no es joda)", " 🫠"])
