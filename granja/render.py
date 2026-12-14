@@ -287,7 +287,11 @@ def renderizar(g, salida_dir=None, musica_vol=0.12):
 
 
 def _renderizar(g, w, id_, salida_dir):
-    escenas = asignar_elenco(agregar_seguir([dict(e) for e in g["escenas"]], g))
+    from . import reddit
+    foro = bool(g.get("id")) and g.get("formato") in (None, "biblioteca") and reddit.toca(g)  # 1 de cada 5 de la biblioteca: hook de chisme de foro
+    escenas = asignar_elenco(agregar_seguir([dict(e) for e in (reddit.escenas(g) if foro else []) + g["escenas"]], g))
+    if foro:
+        g["formato"] = "reddit_biblioteca"
     for e in escenas:
         if isinstance(e.get("visual"), dict):
             e["visual"] = limpiar_visual(e["visual"])
@@ -330,13 +334,13 @@ def _renderizar(g, w, id_, salida_dir):
         except (OSError, ValueError):
             pass
     an = Animador(escenas, inicios, dur, palabras, config.NOMBRE_CANAL, g.get("parte"), config.MARCA if estilo["marca"] else None,
-                  fondo, lector, portada(g) if estilo["portada"] else None, estilo)
+                  fondo, lector, portada(g) if estilo["portada"] and not foro else None, estilo)
     for e in escenas:  # el desafío final con 3 segundos de cuenta: 5 era tiempo muerto justo donde el video puede dar la vuelta
         v = e.get("visual") or {}
         if v.get("tipo") == "cuenta" and int(v.get("desde") or 5) > 3:
             e["visual"] = dict(v, desde=3)
-    truco = adelanto_truco(escenas)
-    an.adelanto = truco if truco is not None else climax(escenas)
+    truco = None if foro else adelanto_truco(escenas)
+    an.adelanto = None if foro else (truco if truco is not None else climax(escenas))  # con foro, el gancho es el chisme
     an.cartel_adelanto = "GUARDÁ ESTE TRUCO" if truco is not None else "ESTO TERMINA MAL"
     g["es_truco"] = truco is not None
     from . import red
