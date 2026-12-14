@@ -99,6 +99,18 @@ def elegir_de_la_cola(pendientes):
     """Sale el más viejo, salvo que la red neuronal ya sepa algo: entonces, entre los 4 más viejos, el que predice
     que más retiene (los demás salen después; nunca se quedan para siempre porque siempre se mira entre los viejos)."""
     from granja import red
+    from granja.guion_mate import nivel
+
+    def nivel_de(v):
+        try:
+            return nivel(json.loads(v.with_suffix(".json").read_text()).get("tema"))
+        except (OSError, ValueError):
+            return "facu"
+    # mezcla: después de dos de facu va uno de secundario; si no, facu (entre los más viejos de ese nivel)
+    ultimos = [nivel(p.get("tema")) for p in cerebro._pubs()[-2:]]
+    quiero = "secundario" if ultimos == ["facu", "facu"] else "facu"
+    del_nivel = [v for v in pendientes if nivel_de(v) == quiero]
+    pendientes = del_nivel or pendientes
     candidatos = pendientes[:4]
     con_rasgos = []
     for v in candidatos:
