@@ -14,7 +14,7 @@ for _d in (MUSICA, COLA, TRABAJO, ESTADO):
     _d.mkdir(parents=True, exist_ok=True)
 
 GROQ_API_KEY = os.getenv("GROQ_API_KEY", "")
-GROQ_MODEL = os.getenv("GROQ_MODEL", "qwen/qwen3.8-27b")
+GROQ_MODEL = os.getenv("GROQ_MODEL", "openai/gpt-oss-120b")
 IDIOMA = os.getenv("IDIOMA", "español rioplatense")
 VOZ_NARRADOR = os.getenv("VOZ_NARRADOR", "es-AR-TomasNeural")
 NOMBRE_CANAL = os.getenv("NOMBRE_CANAL", "Mate Sin Filtro")

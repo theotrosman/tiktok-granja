@@ -214,9 +214,9 @@ def _barra(d, x0, y0, x1, y1, relleno, sombra_col, off=9):
 def esc_texto_grande(img, d, v, p, tl, col, t, i):
     s = str(v.get("texto", "")).upper()
     tam, lineas = 56, [s]
-    for tam in (116, 100, 88, 76, 64, 54):
-        lineas = envolver(s, tam, 590)
-        if len(lineas) <= 4:
+    for tam in (104, 92, 80, 70, 60, 50):
+        lineas = envolver(s, tam, 470)
+        if len(lineas) * int(tam * 1.5) <= 470:
             break
     palabras = [l.split() for l in lineas]
     total = sum(len(x) for x in palabras)
@@ -238,7 +238,7 @@ def esc_texto_grande(img, d, v, p, tl, col, t, i):
         txt(dc, (W / 2, cy), l, tam, BLANCO if oscuro else NEGRO)
     r = random.Random(int(t * 24))
     sh = max(0, 1 - tl / 0.35) * 14
-    pegar(img, capa, (W // 2 + r.uniform(-sh, sh), 560 + r.uniform(-sh, sh)), math.sin(t * 2.0) * 1.3,
+    pegar(img, capa, (W // 2 + r.uniform(-sh, sh), 580 + r.uniform(-sh, sh)), math.sin(t * 2.0) * 1.3,
           pop(tl / 0.3) * (1 + 0.02 * math.sin(t * 4)))
 
 
@@ -252,9 +252,9 @@ def esc_ecuacion(img, d, v, p, tl, col, t, i):
             continue
         ultima = k == n - 1
         tam = 78 if ultima else 64
-        while tam > 30 and ancho_txt(l, tam, "mono") > 560:
+        while tam > 30 and ancho_txt(l, tam, "mono") > 470:
             tam -= 4
-        y = 360 + k * 150
+        y = 330 + k * 140
         capa = Image.new("RGBA", (W, 130), (0, 0, 0, 0))
         dc = ImageDraw.Draw(capa)
         a = ancho_txt(l, tam, "mono")
@@ -301,7 +301,7 @@ def esc_grafico(img, d, v, p, tl, col, t, i):
     if v["_xy"] is None:
         return esc_texto_grande(img, d, {"texto": v.get("expr", "?")}, p, tl, col, t, i)
     xs, ys, x0, x1, lo, hi = v["_xy"]
-    L, R, T, B = 80, 650, 300, 860
+    L, R, T, B = 100, 600, 300, 800
     tx = lambda x: L + (x - x0) / (x1 - x0) * (R - L)
     ty = lambda y: B - (y - lo) / (hi - lo) * (B - T)
     d.rectangle((L - 26, T - 26, R + 26, B + 26), fill=(8, 8, 14), outline=col, width=4)
@@ -323,9 +323,9 @@ def esc_grafico(img, d, v, p, tl, col, t, i):
         x, y = pts[-1]
         d.ellipse((x - 14, y - 14, x + 14, y + 14), fill=BLANCO)
     e = "y = " + str(v.get("expr", "")).replace("**", "^").replace("*", "·")
-    a = ancho_txt(e, 44, "mono")
+    a = ancho_txt(e, 38, "mono")
     _barra(d, W / 2 - a / 2 - 22, 196, W / 2 + a / 2 + 22, 262, NEGRO, col, 7)
-    txt(d, (W / 2, 229), e, max(10, int(44 * min(pop(tl / .4), 1.1))), BLANCO, "mono")
+    txt(d, (W / 2, 229), e, max(10, int(38 * min(pop(tl / .4), 1.1))), BLANCO, "mono")
 
 
 def esc_numero(img, d, v, p, tl, col, t, i):
@@ -335,14 +335,14 @@ def esc_numero(img, d, v, p, tl, col, t, i):
         a, b = 0, 100
     x = a + (b - a) * suave(p / 0.8)
     s = f"{int(round(x)):,}".replace(",", ".")
-    tam = 210 if len(s) <= 4 else (160 if len(s) <= 6 else 112)
+    tam = 190 if len(s) <= 4 else (140 if len(s) <= 6 else 96)
     tam = max(10, int(tam * (1 + 0.04 * math.sin(t * 9) * (1 if p < 0.85 else 0))))
-    txt(d, (W / 2 + 9, 559), s, tam, col, "negra", borde=0)
-    txt(d, (W / 2, 550), s, tam, BLANCO, "negra", borde=8, borde_col=NEGRO)
-    for k, l in enumerate(envolver(str(v.get("etiqueta", "")).upper(), 40, 560, "mono")[:3]):
+    txt(d, (W / 2 + 9, 509), s, tam, col, "negra", borde=0)
+    txt(d, (W / 2, 500), s, tam, BLANCO, "negra", borde=8, borde_col=NEGRO)
+    for k, l in enumerate(envolver(str(v.get("etiqueta", "")).upper(), 36, 470, "mono")[:3]):
         a = ancho_txt(l, 40, "mono")
-        _barra(d, W / 2 - a / 2 - 18, 720 + k * 78 - 34, W / 2 + a / 2 + 18, 720 + k * 78 + 34, NEGRO, col, 6)
-        txt(d, (W / 2, 720 + k * 78), l, 40, BLANCO, "mono")
+        _barra(d, W / 2 - a / 2 - 18, 670 + k * 78 - 34, W / 2 + a / 2 + 18, 670 + k * 78 + 34, NEGRO, col, 6)
+        txt(d, (W / 2, 670 + k * 78), l, 40, BLANCO, "mono")
 
 
 def esc_figura(img, d, v, p, tl, col, t, i):
@@ -350,7 +350,7 @@ def esc_figura(img, d, v, p, tl, col, t, i):
     et = [str(e) for e in v.get("etiquetas", [])] + ["", "", "", ""]
     ang = math.sin(t * 0.8) * 0.07
 
-    def rot(pt, c=(W / 2, 560)):
+    def rot(pt, c=(W / 2, 520)):
         x, y = pt[0] - c[0], pt[1] - c[1]
         return (c[0] + x * math.cos(ang) - y * math.sin(ang), c[1] + x * math.sin(ang) + y * math.cos(ang))
 
@@ -363,7 +363,7 @@ def esc_figura(img, d, v, p, tl, col, t, i):
         txt(d, xy, s, max(10, int(38 * min(q, 1.1))), BLANCO, "mono")
 
     if forma == "circulo":
-        cx, cy, r = W // 2, 560, 220
+        cx, cy, r = W // 2, 520, 200
         pts = [(cx + r * math.cos(a / 60 * 2 * math.pi - math.pi / 2), cy + r * math.sin(a / 60 * 2 * math.pi - math.pi / 2)) for a in range(61)]
         linea(d, tramo(pts, p / 0.6), col, 8)
         if p > 0.6:
@@ -373,11 +373,11 @@ def esc_figura(img, d, v, p, tl, col, t, i):
             chip((cx + r / 2, cy - 54), et[0], 2)
         return
     if forma == "cuadrado":
-        pts = [rot(q) for q in [(180, 340), (540, 340), (540, 700), (180, 700), (180, 340)]]
-        pos = [rot(q) for q in [(360, 290), (610, 520), (360, 750), (110, 520)]]
+        pts = [rot(q) for q in [(190, 320), (530, 320), (530, 660), (190, 660), (190, 320)]]
+        pos = [rot(q) for q in [(360, 270), (600, 490), (360, 710), (120, 490)]]
     else:
-        pts = [rot(q) for q in [(130, 800), (590, 800), (130, 380), (130, 800)]]
-        pos = [rot(q) for q in [(360, 866), (80, 590), (420, 540)]]
+        pts = [rot(q) for q in [(150, 760), (570, 760), (150, 360), (150, 760)]]
+        pos = [rot(q) for q in [(360, 826), (100, 560), (420, 520)]]
     linea(d, tramo(pts, p / 0.7), col, 8)
     for k, xy in enumerate(pos):
         chip(xy, et[k], k)
@@ -391,18 +391,314 @@ def esc_lista(img, d, v, p, tl, col, t, i):
         if q <= 0:
             continue
         tam = 42
-        while tam > 24 and ancho_txt(it, tam, "mono") > 480:
+        while tam > 24 and ancho_txt(it, tam, "mono") > 420:
             tam -= 3
         capa = Image.new("RGBA", (640, 120), (0, 0, 0, 0))
         dc = ImageDraw.Draw(capa)
         _barra(dc, 10, 12, 620, 100, NEGRO, col, 8)
         dc.rectangle((26, 36, 66, 76), fill=col)
         txt(dc, (92, 56), it, tam, BLANCO, "mono", ancla="l")
-        pegar(img, capa, (W // 2, 380 + k * 150), 0, min(q, 1.06))
+        pegar(img, capa, (W // 2, 350 + k * 140), 0, min(q, 1.06))
+
+
+
+
+# ---------- animaciones que ilustran el tema ----------
+def _num(x, defecto=0.0):
+    try:
+        return float(str(x).replace(".", "").replace(",", ".")) if isinstance(x, str) else float(x)
+    except (TypeError, ValueError):
+        return defecto
+
+
+def _fmt(x):
+    return f"{x:,.0f}".replace(",", ".") if abs(x) >= 1000 or x == int(x) else f"{x:.1f}".replace(".", ",")
+
+
+def esc_barras(img, d, v, p, tl, col, t, i):
+    its = [(str(a.get("nombre", ""))[:18], _num(a.get("valor"))) for a in v.get("items", []) if isinstance(a, dict)][:5] or [("?", 1.0)]
+    mx = max(abs(x) for _, x in its) or 1.0
+    n, L, maxw, y0 = len(its), 70, 480, 290
+    paso = min(128, 560 // n)
+    for k, (nom, val) in enumerate(its):
+        q = suave((p - 0.04 - k * 0.09) / 0.32)
+        y = y0 + k * paso
+        c = ACENTOS[k % 4]
+        txt(d, (L, y), nom.upper(), 28, BLANCO, "mono", borde=3, ancla="l")
+        w = max(8, maxw * abs(val) / mx * q)
+        h = paso * 0.5
+        d.rectangle((L + 9, y + 25 + 9, L + 9 + w, y + 25 + 9 + h), fill=NEGRO)
+        d.rectangle((L, y + 25, L + w, y + 25 + h), fill=c)
+        s = _fmt(val * q)
+        if w > 250:
+            txt(d, (L + w - 12, y + 25 + h / 2), s, 34, NEGRO, "negra", ancla="r")
+        else:
+            txt(d, (L + w + 16, y + 25 + h / 2), s, 34, BLANCO, "negra", borde=4, ancla="l")
+    ln = v.get("linea")
+    if isinstance(ln, dict):
+        lv = _num(ln.get("valor"))
+        x = L + maxw * min(abs(lv) / mx, 1.12) * suave((p - 0.5) / 0.22)
+        for yy in range(y0 - 20, y0 + n * paso, 22):
+            d.line((x, yy, x, yy + 12), fill=BLANCO, width=5)
+        nm = str(ln.get("nombre", "")).upper()[:16]
+        a = ancho_txt(nm, 28, "mono") + 28
+        _barra(d, min(max(x - a / 2, 20), W - 20 - a), y0 - 78, min(max(x - a / 2, 20), W - 20 - a) + a, y0 - 30, ACIDO, NEGRO, 6)
+        txt(d, (min(max(x, 20 + a / 2), W - 20 - a / 2), y0 - 54), nm, 28, NEGRO, "mono")
+
+
+def _persona(d, cx, cy, s, c):
+    d.ellipse((cx - s * .22, cy - s * .5, cx + s * .22, cy - s * .06), fill=c, outline=NEGRO, width=3)
+    d.polygon([(cx - s * .3, cy), (cx + s * .3, cy), (cx + s * .36, cy + s * .48), (cx - s * .36, cy + s * .48)], fill=c, outline=NEGRO)
+
+
+def esc_personas(img, d, v, p, tl, col, t, i):
+    tot = int(max(2, min(100, _num(v.get("total"), 10))))
+    mar = int(max(0, min(tot, _num(v.get("marcadas"), 1))))
+    cols = tot if tot <= 5 else (5 if tot <= 10 else (8 if tot < 30 else 10))
+    filas = math.ceil(tot / cols)
+    s = min(96, 540 / cols, 470 / filas)
+    x0, y0 = W / 2 - (cols - 1) * s * .75 / 2 - s * .3 + s * .3, 300
+    for k in range(tot):
+        q = pop((p - k / tot * 0.45) / 0.12)
+        if q <= 0:
+            continue
+        r_, c_ = divmod(k, cols)
+        x, y = W / 2 + (c_ - (cols - 1) / 2) * s * .85, y0 + r_ * s * 1.15 + s * .5
+        marcada = k >= tot - mar
+        salto = 0
+        if marcada and p > 0.55:
+            salto = -abs(math.sin(t * 6 + k)) * s * .12
+        _persona(d, x, y + salto, s * min(q, 1.1), ROSA if (marcada and p > 0.55) else (200, 200, 205))
+    y_t = y0 + filas * s * 1.15 + 60
+    s_txt = f"{mar} DE {tot}"
+    a = ancho_txt(s_txt, 64) + 50
+    q = pop((p - 0.6) / 0.15)
+    if q > 0:
+        _barra(d, W / 2 - a / 2, y_t - 46, W / 2 + a / 2, y_t + 46, ROSA, NEGRO, 8)
+        txt(d, (W / 2, y_t), s_txt, max(10, int(64 * min(q, 1.08))), BLANCO)
+    et = str(v.get("etiqueta", "")).upper()
+    if et and p > 0.7:
+        for k, l in enumerate(envolver(et, 32, 480, "mono")[:2]):
+            txt(d, (W / 2, y_t + 84 + k * 44), l, 32, BLANCO, "mono", borde=4)
+
+
+def _cara_dado(d, cx, cy, s, n, col):
+    d.rectangle((cx - s, cy - s, cx + s, cy + s), fill=BLANCO, outline=NEGRO, width=6)
+    pos = {1: [(0, 0)], 2: [(-1, -1), (1, 1)], 3: [(-1, -1), (0, 0), (1, 1)], 4: [(-1, -1), (1, -1), (-1, 1), (1, 1)],
+           5: [(-1, -1), (1, -1), (0, 0), (-1, 1), (1, 1)], 6: [(-1, -1), (1, -1), (-1, 0), (1, 0), (-1, 1), (1, 1)]}[n]
+    for a, b in pos:
+        d.ellipse((cx + a * s * .5 - s * .15, cy + b * s * .5 - s * .15, cx + a * s * .5 + s * .15, cy + b * s * .5 + s * .15), fill=NEGRO)
+
+
+def esc_simulacion(img, d, v, p, tl, col, t, i):
+    dado = str(v.get("que", "dado")) != "moneda"
+    caras = 6 if dado else 2
+    if "_c" not in v:
+        rng = np.random.default_rng(7)
+        tiros = rng.integers(0, caras, 900)
+        v["_c"] = tiros
+    tiros = v["_c"]
+    n = max(1, int(len(tiros) * suave(p / 0.92) ** 1.6))
+    cuenta = np.bincount(tiros[:n], minlength=caras)
+    ult = int(tiros[n - 1])
+    if dado:
+        _cara_dado(d, W / 2, 330 + math.sin(t * 20) * 4 * (p < 0.92), 70, ult + 1, col)
+    else:
+        d.ellipse((W / 2 - 70, 260, W / 2 + 70, 400), fill=NARANJA, outline=NEGRO, width=6)
+        txt(d, (W / 2, 330), "CARA" if ult == 0 else "CRUZ", 40, NEGRO)
+    base, tope, L, R = 880, 520, 90, 630
+    bw = (R - L) / caras
+    mx = max(cuenta.max(), n / caras * 1.3, 1)
+    for k in range(caras):
+        h = (base - tope) * cuenta[k] / mx
+        x = L + k * bw
+        c = ACENTOS[k % 4]
+        d.rectangle((x + 8, base - h + 7, x + bw - 6, base + 7), fill=NEGRO)
+        d.rectangle((x + 4, base - h, x + bw - 10, base), fill=c)
+        txt(d, (x + bw / 2 - 3, base + 36), str(k + 1) if dado else ("CARA", "CRUZ")[k], 34, BLANCO, "negra", borde=4)
+    ey = base - (base - tope) * (n / caras) / mx
+    for xx in range(L, R, 26):
+        d.line((xx, ey, xx + 14, ey), fill=BLANCO, width=4)
+    txt(d, (W / 2, 470), f"{n} TIRADAS", 34, BLANCO, "mono", borde=4)
+
+
+def esc_recta(img, d, v, p, tl, col, t, i):
+    a0, a1 = _num(v.get("min"), 0), _num(v.get("max"), 10)
+    if a1 <= a0:
+        a1 = a0 + 10
+    pts = [(str(x.get("nombre", ""))[:14], _num(x.get("x"))) for x in v.get("puntos", []) if isinstance(x, dict)][:4] or [("?", (a0 + a1) / 2)]
+    L, R, y = 80, 640, 560
+    tx = lambda x: L + (x - a0) / (a1 - a0) * (R - L)
+    d.rectangle((L - 8, y - 6, R + 8, y + 6), fill=BLANCO)
+    for k in range(11):
+        d.line((L + k * (R - L) / 10, y - 16, L + k * (R - L) / 10, y + 16), fill=BLANCO, width=3)
+    txt(d, (L, y + 54), _fmt(a0), 30, BLANCO, "mono", borde=3)
+    txt(d, (R, y + 54), _fmt(a1), 30, BLANCO, "mono", borde=3)
+    for k, (nom, x) in enumerate(pts):
+        q = c01((p - 0.1 - k * 0.17) / 0.2)
+        if q <= 0:
+            continue
+        c = ACENTOS[k % 4]
+        px = tx(min(max(x, a0), a1))
+        py = y - (1 - pop(q)) * 260
+        arriba = k % 2 == 0
+        d.line((px, py, px, y), fill=c, width=5)
+        d.ellipse((px - 22, py - 22, px + 22, py + 22), fill=c, outline=NEGRO, width=5)
+        s = f"{nom.upper()}: {_fmt(x)}" if nom else _fmt(x)
+        aw = ancho_txt(s, 26, "mono") + 26
+        bx = min(max(px - aw / 2, 14), W - 14 - aw)
+        by = py - 90 if arriba else y + 110 + (k // 2) * 0
+        _barra(d, bx, by, bx + aw, by + 50, NEGRO, c, 6)
+        txt(d, (bx + aw / 2, by + 25), s, 26, BLANCO, "mono")
+
+
+def esc_flujo(img, d, v, p, tl, col, t, i):
+    pasos = [str(x)[:18] for x in v.get("pasos", [])][:4] or ["?"]
+    n = len(pasos)
+    y0, paso = 300, min(170, 560 // max(n, 1))
+    act = min(n - 1, int(p * (n + 0.6)))
+    for k, s in enumerate(pasos):
+        q = pop((p - k * 0.12) / 0.15)
+        if q <= 0:
+            continue
+        y = y0 + k * paso
+        on = k == act
+        c = ACENTOS[k % 4]
+        capa = Image.new("RGBA", (520, 120), (0, 0, 0, 0))
+        dc = ImageDraw.Draw(capa)
+        _barra(dc, 10, 10, 500, 100, c if on else NEGRO, NEGRO if on else c, 8)
+        dc.rectangle((26, 30, 68, 80), fill=NEGRO if on else c)
+        txt(dc, (47, 55), str(k + 1), 34, c if on else NEGRO)
+        tam = 34
+        while tam > 20 and ancho_txt(s.upper(), tam) > 380:
+            tam -= 3
+        txt(dc, (290, 56), s.upper(), tam, NEGRO if on else BLANCO)
+        pegar(img, capa, (W // 2, y + 40), 0, min(q, 1.06) * (1.04 if on else 1.0))
+        if k < n - 1 and q > 0.5:
+            ya, yb = y + 108, y + paso - 18
+            d.line((W / 2, ya, W / 2, yb), fill=BLANCO, width=6)
+            d.polygon([(W / 2 - 16, yb - 10), (W / 2 + 16, yb - 10), (W / 2, yb + 10)], fill=BLANCO)
+    f = (t * 0.9) % 1.0
+    yy = y0 + 40 + f * (n - 1) * paso
+    d.ellipse((W / 2 + 270 - 16, yy - 16, W / 2 + 270 + 16, yy + 16), fill=ACIDO, outline=NEGRO, width=4)
+
+
+def esc_circulos(img, d, v, p, tl, col, t, i):
+    its = [(str(a.get("nombre", ""))[:16], _num(a.get("valor"), 1)) for a in v.get("items", []) if isinstance(a, dict)][:3]
+    if len(its) < 2:
+        return esc_texto_grande(img, d, {"texto": "?"}, p, tl, col, t, i)
+    mx = max(x for _, x in its) or 1.0
+    n = len(its)
+    R = 150 if n == 2 else 105
+    xs = [190, 520] if n == 2 else [125, 360, 595]
+    for k, (nom, val) in enumerate(its):
+        q = pop((p - k * 0.14) / 0.22)
+        if q <= 0:
+            continue
+        r = max(10, R * math.sqrt(abs(val) / mx)) * min(q, 1.08)
+        cx, cy = xs[k], 520 + math.sin(t * 2 + k * 2) * 8
+        c = ACENTOS[k % 4]
+        d.ellipse((cx - r + 8, cy - r + 8, cx + r + 8, cy + r + 8), fill=NEGRO)
+        d.ellipse((cx - r, cy - r, cx + r, cy + r), fill=c, outline=NEGRO, width=5)
+        for j, l in enumerate(envolver(nom.upper(), 26, 190, "mono")[:2]):
+            txt(d, (cx, 520 + R + 56 + j * 36), l, 26, BLANCO, "mono", borde=4)
+        txt(d, (cx, 520 + R + 130), _fmt(val), 40, c, "negra", borde=5)
+
+
+def esc_reddit(img, d, v, p, tl, col, t, i):
+    sub = str(v.get("sub", "r/HistoriasZarpadas"))[:26]
+    tit = str(v.get("titulo", v.get("texto", "")))[:150]
+    q = pop(tl / 0.28)
+    k = int(len(tit) * suave(p / 0.8))
+    lineas = envolver(tit[:k] if k < len(tit) else tit, 38, 470, "negra")[:6]
+    h = 220 + len(lineas) * 54
+    capa = Image.new("RGBA", (620, h + 30), (0, 0, 0, 0))
+    dc = ImageDraw.Draw(capa)
+    _barra(dc, 12, 12, 600, h, BLANCO, NEGRO, 12)
+    dc.ellipse((36, 34, 90, 88), fill=NARANJA, outline=NEGRO, width=4)
+    txt(dc, (108, 52), sub, 26, NEGRO, "mono", ancla="l")
+    txt(dc, (108, 82), "publicado por u/anonimo · hace 3 h", 20, (90, 90, 100), "mono", ancla="l")
+    for j, l in enumerate(lineas):
+        txt(dc, (40, 138 + j * 54), l, 38, NEGRO, "negra", ancla="l")
+    ups = int(48200 * suave(p / 0.9))
+    y = h - 40
+    dc.polygon([(44, y + 8), (64, y - 18), (84, y + 8)], fill=NARANJA)
+    txt(dc, (100, y - 2), _fmt(ups), 26, NEGRO, "mono", ancla="l")
+    txt(dc, (300, y - 2), "3,1K COMENTARIOS", 24, (90, 90, 100), "mono", ancla="l")
+    pegar(img, capa, (W // 2, 560), math.sin(t * 1.5) * 1.0, min(q, 1.05))
+
+
+# ---------- fondo: parkour de bloques (estilo voxel, dibujado por código; no usa material de nadie) ----------
+_CIELO = None
+_LANES = [0]
+_r = random.Random(11)
+while len(_LANES) < 3000:
+    _LANES.append(max(-1, min(1, _LANES[-1] + _r.choice([-1, 0, 0, 1]))))
+
+
+def _mezcla(a, b, k):
+    return tuple(int(a[j] * (1 - k) + b[j] * k) for j in range(3))
+
+
+def fondo_parkour(t):
+    global _CIELO
+    if _CIELO is None:
+        g = np.linspace(0, 1, H)[:, None, None]
+        _CIELO = ((np.array([60, 140, 235]) * (1 - g) + np.array([175, 220, 250]) * g) * np.ones((H, W, 3))).astype(np.uint8)
+    img = Image.fromarray(_CIELO.copy())
+    d = ImageDraw.Draw(img)
+    for k in range(6):  # nubes de bloques que pasan
+        x = (k * 210 + t * 16) % (W + 260) - 130
+        y = 150 + (k * 83) % 280
+        d.rectangle((x, y, x + 120, y + 34), fill=(252, 252, 255))
+        d.rectangle((x + 26, y - 24, x + 92, y), fill=(252, 252, 255))
+    f, cx, cy, camy, sp, ancho, prof, lw = 640.0, W / 2, 470.0, 2.5, 2.7, 1.7, 1.7, 2.1
+    camz = t * 6.5
+    n0 = int(camz / sp)
+    fr = (camz / sp) - n0
+    sm = fr * fr * (3 - 2 * fr)
+    camx = (_LANES[n0 + 2] * sm + _LANES[n0 + 1] * (1 - sm)) * lw
+    cielo_lejos = (175, 220, 250)
+    for n in range(n0 + 24, n0 - 1, -1):
+        z0 = n * sp - camz + 1.0
+        z1 = z0 + prof
+        if z1 < 0.6:
+            continue
+        z0 = max(z0, 0.6)
+        X = _LANES[n] * lw
+        x0, x1 = X - ancho / 2 - camx, X + ancho / 2 - camx
+        P = lambda x, y, z: (cx + x * f / z, cy + (camy - y) * f / z)
+        fog = c01((z1 - 8) / 20)
+        top = [P(x0, 0, z0), P(x1, 0, z0), P(x1, 0, z1), P(x0, 0, z1)]
+        fro = [P(x0, 0, z0), P(x1, 0, z0), P(x1, -1.5, z0), P(x0, -1.5, z0)]
+        d.polygon(fro, fill=_mezcla((134, 96, 67), cielo_lejos, fog))
+        d.polygon(top, fill=_mezcla((98, 168, 60) if n % 2 else (88, 156, 52), cielo_lejos, fog))
+        for u in (1 / 3, 2 / 3):  # juntas entre bloques
+            a, b = P(x0 + (x1 - x0) * u, 0, z0), P(x0 + (x1 - x0) * u, 0, z1)
+            d.line((a, b), fill=_mezcla((60, 120, 40), cielo_lejos, fog), width=2)
+        d.line(top + [top[0]], fill=_mezcla((40, 90, 30), cielo_lejos, fog), width=2)
+        d.line(fro[:2], fill=_mezcla((70, 50, 30), cielo_lejos, fog), width=3)
+    # el corredor (de espaldas)
+    u = f / 5.5
+    jump = max(0.0, math.sin((camz / sp) * math.pi * 2 - 0.4)) * 0.8
+    fy = cy + (camy - jump) * f / 5.5
+    px = cx
+    d.ellipse((px - u * .5, cy + camy * f / 5.5 - 8, px + u * .5, cy + camy * f / 5.5 + 8), fill=(60, 110, 40))
+    sw = math.sin(t * 13)
+    for lado in (-1, 1):
+        lift = max(0.0, sw * lado) * u * .22
+        d.rectangle((px + lado * u * .25 - u * .24 * (lado < 0) - u * .02 * (lado > 0) - (0 if lado < 0 else 0), fy - u * .75 - lift, px + lado * u * .25 + u * .24 * (lado > 0) + u * .02 * (lado < 0), fy - lift), fill=(52, 52, 160), outline=(20, 20, 70))
+    d.rectangle((px - u * .26, fy - u * 1.5, px + u * .26, fy - u * .75), fill=(0, 172, 172), outline=(0, 70, 80))
+    for lado in (-1, 1):
+        sub = max(0.0, -sw * lado) * u * .25
+        d.rectangle((px + lado * u * .26 + (0 if lado > 0 else -u * .22), fy - u * 1.5 - sub, px + lado * u * .26 + (u * .22 if lado > 0 else 0), fy - u * .85 - sub), fill=(205, 155, 112), outline=(110, 80, 50))
+    d.rectangle((px - u * .26, fy - u * 2.0, px + u * .26, fy - u * 1.5), fill=(70, 46, 28), outline=(30, 20, 10))
+    return img
 
 
 ESCENAS = {"texto_grande": esc_texto_grande, "ecuacion": esc_ecuacion, "grafico": esc_grafico,
-           "numero": esc_numero, "figura": esc_figura, "lista": esc_lista}
+           "numero": esc_numero, "figura": esc_figura, "lista": esc_lista, "barras": esc_barras, "personas": esc_personas,
+           "simulacion": esc_simulacion, "recta": esc_recta, "flujo": esc_flujo, "circulos": esc_circulos, "reddit": esc_reddit}
 
 
 # ---------- elementos fijos ----------
@@ -420,8 +716,8 @@ def _reaccion(img, texto, tl, t, lado):
     _barra(dc, 8, 8, int(a) + 8, 96, ACIDO, ROSA, 9)
     txt(dc, (8 + a / 2, 52), texto, tam, NEGRO)
     r = random.Random(int(t * 24) + 5)
-    cx = 190 if lado == 0 else W - 190
-    pegar(img, capa, (cx + r.uniform(-4, 4), 200 + r.uniform(-4, 4)), (-7 if lado == 0 else 7) + r.uniform(-3, 3), min(q, 1.12))
+    cx = 200 if lado == 0 else W - 230
+    pegar(img, capa, (cx + r.uniform(-4, 4), 215 + r.uniform(-4, 4)), (-7 if lado == 0 else 7) + r.uniform(-3, 3), min(q, 1.12))
 
 
 def _hud(img, t, fin, canal, parte, col):
@@ -429,19 +725,19 @@ def _hud(img, t, fin, canal, parte, col):
     d.rectangle((0, 0, W * c01(t / fin), 6), fill=col)
     if parte:
         a = ancho_txt(f"PARTE {parte[0]}/{parte[1]}", 28, "mono") + 30
-        d.rectangle((30, 40, 30 + a, 84), fill=BLANCO)
-        txt(d, (45, 62), f"PARTE {parte[0]}/{parte[1]}", 28, NEGRO, "mono", ancla="l")
+        d.rectangle((50, 108, 50 + a, 152), fill=BLANCO)
+        txt(d, (65, 130), f"PARTE {parte[0]}/{parte[1]}", 28, NEGRO, "mono", ancla="l")
     tam = 24
     while tam > 14 and ancho_txt(canal.upper(), tam, "mono") > 330:
         tam -= 2
-    txt(d, (W - 34, 62), canal.upper(), tam, BLANCO, "mono", borde=3, ancla="r")
+    txt(d, (W - 90, 130), canal.upper(), tam, BLANCO, "mono", borde=3, ancla="r")
 
 
 def _camara(img, t, pulso):
     """La cámara nunca está quieta: deriva despacio y late con la voz."""
-    z = 1.06 + 0.02 * math.sin(t * 0.8) + 0.018 * pulso
+    z = 1.025 + 0.012 * math.sin(t * 0.8) + 0.012 * pulso
     th = math.radians(0.7 * math.sin(t * 0.6))
-    px, py = 9 * math.sin(t * 0.5), 7 * math.cos(t * 0.57)
+    px, py = 6 * math.sin(t * 0.5), 5 * math.cos(t * 0.57)
     cx, cy = W / 2, H / 2
     a, b = math.cos(th) / z, -math.sin(th) / z
     dd, e = math.sin(th) / z, math.cos(th) / z
@@ -451,13 +747,14 @@ def _camara(img, t, pulso):
 def _capa_marca(texto):
     """Marca de agua chica y translúcida, arriba a la derecha."""
     capa = Image.new("RGBA", (360, 40), (0, 0, 0, 0))
-    txt(ImageDraw.Draw(capa), (350, 20), texto, 24, BLANCO, "mono", ancla="r")
+    txt(ImageDraw.Draw(capa), (350, 20), texto, 22, BLANCO, "mono", ancla="r")
     capa.putalpha(capa.split()[3].point(lambda a: int(a * 0.45)))
     return capa
 
 
 class Animador:
-    def __init__(self, escenas, inicios, fin, palabras, nombre_canal, parte=None, marca=None):
+    def __init__(self, escenas, inicios, fin, palabras, nombre_canal, parte=None, marca=None, fondo="formulas", lector=None):
+        self.fondo, self.lector = fondo, lector
         self.escenas, self.inicios, self.fin, self.palabras = escenas, inicios, fin, palabras
         self.canal, self.parte = nombre_canal, parte
         self.starts = sorted(w["t"] for w in palabras)
@@ -480,11 +777,17 @@ class Animador:
         k_ = bisect.bisect_right(self.starts, t) - 1
         pulso = math.exp(-(t - self.starts[k_]) * 9) if k_ >= 0 else 0.0
 
-        img = fondo(t * 0.6, i)
+        if self.fondo == "clip" and self.lector:
+            img = Image.blend(self.lector(), Image.new("RGB", (W, H), (0, 0, 0)), 0.18)
+        else:
+            img = fondo_parkour(t) if self.fondo == "parkour" else fondo(t * 0.6, i)
         d = ImageDraw.Draw(img)
         random.seed(int(t * 24))
         vis = esc.get("visual", {})
-        ESCENAS.get(vis.get("tipo"), esc_texto_grande)(img, d, vis, p, tl, col, t, i)
+        try:
+            ESCENAS.get(vis.get("tipo"), esc_texto_grande)(img, d, vis, p, tl, col, t, i)
+        except Exception:  # un visual mal armado nunca rompe el video
+            esc_texto_grande(img, d, {"texto": " ".join(str(x) for x in vis.values() if isinstance(x, str))[:40] or "?"}, p, tl, col, t, i)
         _reaccion(img, esc.get("reaccion"), tl, t, i % 2)
         img = _camara(img, t, pulso)
         _hud(img, t, self.fin, self.canal, self.parte, col)
@@ -497,5 +800,5 @@ class Animador:
         elif tl < 0.05:
             img = Image.blend(img, Image.new("RGB", (W, H), BLANCO), 0.35)
         if self.marca is not None:
-            img.paste(self.marca, (W - 372, 104), self.marca)
+            img.paste(self.marca, (W - 428, 156), self.marca)
         return img

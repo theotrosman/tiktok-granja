@@ -1,5 +1,6 @@
 """Arma el video: animación propia + voz + subtítulos palabra por palabra + música."""
 import json
+import random
 import re
 import subprocess
 import uuid
@@ -8,6 +9,8 @@ from pathlib import Path
 import imageio_ffmpeg
 
 from . import config, sfx, voz
+from PIL import Image
+
 from .animacion import Animador, H, W
 
 FFMPEG = imageio_ffmpeg.get_ffmpeg_exe()
@@ -27,17 +30,24 @@ def _ass(palabras, destino, fin_total):
         "[V4+ Styles]\nFormat: Name,Fontname,Fontsize,PrimaryColour,SecondaryColour,OutlineColour,BackColour,"
         "Bold,Italic,Underline,StrikeOut,ScaleX,ScaleY,Spacing,Angle,BorderStyle,Outline,Shadow,Alignment,"
         "MarginL,MarginR,MarginV,Encoding\n"
-        "Style: Base,Arial Black,84,&H00FFFFFF,&H00FFFFFF,&H00000000,&H64000000,0,0,0,0,100,100,0,0,1,8,3,2,60,60,190,1\n\n"
+        "Style: Base,Arial Black,66,&H00FFFFFF,&H00FFFFFF,&H00000000,&H64000000,0,0,0,0,100,100,0,0,1,7,3,2,130,130,330,1\n\n"
         "[Events]\nFormat: Layer,Start,End,Style,Name,MarginL,MarginR,MarginV,Effect,Text\n"
     )
-    ev, grupo = [], 3
-    for i in range(0, len(palabras), grupo):
-        chunk = palabras[i:i + grupo]
+    ev, grupos, actual = [], [], []
+    for q in palabras:  # grupos de hasta 3 palabras y 20 letras: que el renglón entre siempre en la pantalla
+        letras = sum(len(x["w"]) for x in actual) + len(q["w"])
+        if actual and (len(actual) >= 3 or letras > 20):
+            grupos.append(actual)
+            actual = []
+        actual.append(q)
+    if actual:
+        grupos.append(actual)
+    for gi, chunk in enumerate(grupos):
         for k, p in enumerate(chunk):
             fin = chunk[k + 1]["t"] if k + 1 < len(chunk) else (
-                palabras[i + grupo]["t"] if i + grupo < len(palabras) else min(p["fin"] + 0.3, fin_total))
+                grupos[gi + 1][0]["t"] if gi + 1 < len(grupos) else min(p["fin"] + 0.3, fin_total))
             texto = " ".join(
-                ("{\\c&H00FFBE&\\fscx112\\fscy112}" + censurar(q["w"]).upper() + "{\\r}") if j == k else censurar(q["w"]).upper()
+                ("{\\c&H00FFBE&\\fscx110\\fscy110}" + censurar(q["w"]).upper() + "{\\r}") if j == k else censurar(q["w"]).upper()
                 for j, q in enumerate(chunk))
             ev.append(f"Dialogue: 0,{_t(p['t'])},{_t(fin)},Base,,0,0,0,,{texto}")
     destino.write_text(cab + "\n".join(ev) + "\n", encoding="utf-8")
@@ -68,6 +78,33 @@ def _duracion(ruta):
     raise RuntimeError("No pude leer la duración")
 
 
+FONDOS = config.RAIZ / "assets" / "fondos"
+
+
+def clips_de_fondo():
+    """Videos de fondo que pone el usuario (gameplays, parkour, lo que sea) en assets/fondos/."""
+    FONDOS.mkdir(parents=True, exist_ok=True)
+    return sorted(p for p in FONDOS.iterdir() if p.suffix.lower() in (".mp4", ".mov", ".webm", ".mkv"))
+
+
+class _Lector:
+    """Lee un video de fondo cuadro por cuadro (en loop, desde un punto al azar), ya recortado a vertical."""
+
+    def __init__(self, ruta, inicio):
+        self.p = subprocess.Popen(
+            [FFMPEG, "-loglevel", "error", "-stream_loop", "-1", "-ss", f"{inicio:.2f}", "-i", str(ruta), "-an",
+             "-vf", f"scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H},fps={FPS}",
+             "-f", "rawvideo", "-pix_fmt", "rgb24", "-"], stdout=subprocess.PIPE)
+
+    def __call__(self):
+        b = self.p.stdout.read(W * H * 3)
+        return Image.frombytes("RGB", (W, H), b) if len(b) == W * H * 3 else Image.new("RGB", (W, H), (20, 20, 25))
+
+    def cerrar(self):
+        self.p.kill()
+        self.p.wait()
+
+
 def renderizar(g, salida_dir=None, musica_vol=0.12):
     id_ = uuid.uuid4().hex[:8]
     w = config.TRABAJO / id_
@@ -83,7 +120,12 @@ def renderizar(g, salida_dir=None, musica_vol=0.12):
         acum += len(e["narracion"].split())
     dur = _duracion(w / "voz.mp3") + 0.8
     _ass(palabras, w / "subs.ass", dur)
-    an = Animador(escenas, inicios, dur, palabras, config.NOMBRE_CANAL, g.get("parte"), config.MARCA)
+    fondo, lector = g.get("fondo", "formulas"), None
+    if fondo == "clip":
+        clip = random.choice(clips_de_fondo())
+        ini = random.uniform(0, max(0.0, _duracion(clip) - dur - 2))
+        lector = _Lector(clip, ini)
+    an = Animador(escenas, inicios, dur, palabras, config.NOMBRE_CANAL, g.get("parte"), config.MARCA, fondo, lector)
 
     destino = (salida_dir or config.COLA) / f"{id_}.mp4"
     eventos = sfx.plan(escenas, inicios, dur)
@@ -114,6 +156,8 @@ def renderizar(g, salida_dir=None, musica_vol=0.12):
         except BrokenPipeError:
             pass
         proc.wait()
+        if lector:
+            lector.cerrar()
     if proc.returncode:
         raise RuntimeError((w / "ffmpeg.log").read_text()[-1500:])
     destino.with_suffix(".json").write_text(json.dumps(
