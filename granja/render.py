@@ -107,6 +107,40 @@ class _Lector:
         self.p.wait()
 
 
+ROLES = [("economista", r"economista|repartidor|cajero"), ("abogado", r"abogado|constructora"), ("seguro", r"del seguro|vendedor de seguros|seguros"),
+         ("intendente", r"intendente"), ("comite", r"comit[eé]"), ("yo", r"\b(yo|me|mi|nos|fuimos|probé|medí|descubrí|expliqué|abrí)\b")]
+
+
+def asignar_elenco(escenas):
+    """Pone 'quien' a cada personaje de las escenas 3D según a quién nombra la narración, así el economista es siempre
+    el mismo muñeco con su traje y la gente lo reconoce. Sin nadie nombrado, sigue el elenco de la escena anterior."""
+    anterior = ["yo"]
+    for e in escenas:
+        v = e.get("visual")
+        if not isinstance(v, dict) or v.get("tipo") != "pueblo3d":
+            continue
+        pe = v.get("personajes", 3)
+        if not isinstance(pe, list):
+            n = max(1, min(6, int(pe or 3) if str(pe).isdigit() else 3))
+            pe = [{"x": (1 if k % 2 else -1) * (2.6 + 1.5 * (k // 2)), "z": 1 + 1.1 * (k % 3)} for k in range(n)]
+            v["personajes"] = pe
+        txt = str(e.get("narracion", "")).lower()
+        hits = []
+        for j, (rol, rx) in enumerate(ROLES):
+            m = re.search(rx, txt)
+            if m:
+                hits += [(m.start(), j, i, r) for i, r in enumerate(["economista", "abogado", "seguro"] if rol == "comite" else [rol])]
+        nombrados = list(dict.fromkeys(h[3] for h in sorted(hits)))
+        # los nombrados primero; los lugares que sobran, para los que venían en la escena anterior y para mí
+        elenco = list(dict.fromkeys(nombrados + anterior + ["yo"]))
+        for k, p in enumerate(pe):
+            if isinstance(p, dict) and not p.get("quien") and k < len(elenco):
+                p["quien"] = elenco[k]
+        if nombrados:
+            anterior = nombrados
+    return escenas
+
+
 def portada(g):
     """Título corto para los primeros segundos: la parte después de ':' del título (la historia), o el título entero."""
     t = str(g.get("portada") or g.get("titulo") or "").strip()
@@ -118,7 +152,7 @@ def renderizar(g, salida_dir=None, musica_vol=0.12):
     id_ = uuid.uuid4().hex[:8]
     w = config.TRABAJO / id_
     w.mkdir(parents=True)
-    escenas = g["escenas"]
+    escenas = asignar_elenco(g["escenas"])
     v0 = escenas[0].get("visual") if escenas else None
     if isinstance(v0, dict) and v0.get("tipo") == "pueblo3d":  # el primer cuadro ya se mueve: la cámara se acerca de golpe al narrador
         cam = v0.get("camara")

@@ -150,32 +150,74 @@ function cara(tipo) {
     else { const r = ty === 'susto' ? 34 : 26; x.fillStyle = '#fff'; x.beginPath(); x.ellipse(cx, 92, r, r * 1.2, 0, 0, TAU); x.fill(); x.strokeStyle = '#2a1a10'; x.lineWidth = 3; x.stroke(); x.fillStyle = '#16161e'; x.beginPath(); x.arc(cx + (ty === 'susto' ? 0 : 4), 96, ty === 'susto' ? 9 : 13, 0, TAU); x.fill(); x.fillStyle = '#fff'; x.beginPath(); x.arc(cx + 5, 88, 4, 0, TAU); x.fill(); }
   };
   ojo(78, tipo); ojo(178, tipo);
-  x.strokeStyle = '#3a2418'; x.lineWidth = 9; x.lineCap = 'round'; x.beginPath(); x.moveTo(48, tipo === 'susto' ? 34 : 50); x.lineTo(104, tipo === 'susto' ? 26 : 46); x.moveTo(152, tipo === 'susto' ? 26 : 46); x.lineTo(208, tipo === 'susto' ? 34 : 50); x.stroke();
+  x.strokeStyle = '#3a2418'; x.lineWidth = 9; x.lineCap = 'round'; x.beginPath(); x.moveTo(48, tipo === 'susto' ? 34 : (tipo === 'canchero' ? 30 : 50)); x.lineTo(104, tipo === 'susto' ? 26 : (tipo === 'canchero' ? 40 : 46)); x.moveTo(152, tipo === 'susto' ? 26 : 46); x.lineTo(208, tipo === 'susto' ? 34 : 50); x.stroke();
   x.fillStyle = 'rgba(240,110,110,.55)'; x.beginPath(); x.ellipse(52, 150, 18, 11, 0, 0, TAU); x.ellipse(204, 150, 18, 11, 0, 0, TAU); x.fill();
   if (tipo === 'susto') { x.fillStyle = '#6a1a24'; x.beginPath(); x.ellipse(128, 172, 20, 26, 0, 0, TAU); x.fill(); }
   else if (tipo === 'risa') { x.fillStyle = '#7a1e2a'; x.beginPath(); x.moveTo(78, 150); x.quadraticCurveTo(128, 214, 178, 150); x.closePath(); x.fill(); x.fillStyle = '#fff'; x.fillRect(92, 150, 72, 12); }
+  else if (tipo === 'canchero') { x.strokeStyle = '#7a1e2a'; x.lineWidth = 9; x.beginPath(); x.moveTo(96, 176); x.quadraticCurveTo(140, 180, 170, 156); x.stroke(); }
+  else if (tipo === 'serio') { x.strokeStyle = '#7a1e2a'; x.lineWidth = 9; x.beginPath(); x.moveTo(100, 172); x.lineTo(156, 172); x.stroke(); }
   else { x.strokeStyle = '#7a1e2a'; x.lineWidth = 9; x.beginPath(); x.moveTo(94, 168); x.quadraticCurveTo(128, 190, 162, 166); x.stroke(); }
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return carasTex[tipo] = t;
 }
-function kid(i) {
+// elenco fijo: siempre la misma ropa, para que la gente los reconozca ("otra vez el economista...")
+const LOOKS = {
+  yo:         { camisa: 0x9be60a, brazo: 0x9be60a, pantalon: 0x2c3448, pelo: 0x5a3820, peinado: 'despeinado', extras: 'auris' },
+  economista: { camisa: 0x55585f, brazo: 0x55585f, pantalon: 0x45474d, pelo: 0x141418, peinado: 'gomina', extras: 'economista', cara: 'canchero' },
+  abogado:    { camisa: 0x1c1c24, brazo: 0x1c1c24, pantalon: 0x1c1c24, pelo: 0xc8c8cc, peinado: 'atras', extras: 'abogado', cara: 'serio' },
+  seguro:     { camisa: 0xffd21e, brazo: 0xffd21e, pantalon: 0xc8b48c, pelo: 0x8c5a2a, peinado: 'corto', extras: 'seguro', cara: 'risa' },
+  intendente: { camisa: 0x2a3c78, brazo: 0x2a3c78, pantalon: 0x2a3c78, pelo: 0x6a5a50, peinado: 'pelado', extras: 'intendente', panza: true, cara: 'canchero' },
+};
+function kid(i, look) {
+  look = look || { camisa: CAMISAS[i % 6], brazo: CAMISAS[i % 6], pantalon: i % 2 ? 0x323c82 : 0x46464f, pelo: PELOS[i % 6], peinado: ['corto', 'colitas', 'rodete'][i % 3] };
   const root = grp(), body = grp(); root.add(body);
-  const camisa = CAMISAS[i % 6], pantalon = i % 2 ? 0x323c82 : 0x46464f, pelo = PELOS[i % 6];
-  const mk = (x) => { const l = grp(x, 1.0, 0); l.add(box(.58, 1.0, .52, pantalon, 0, -.5, 0), box(.64, .2, .72, 0x282834, 0, -.92, -.1)); body.add(l); return l; };
+  const { camisa, pantalon, pelo } = look;
+  const mk = (x) => { const l = grp(x, 1.0, 0); l.add(box(.58, 1.0, .52, pantalon, 0, -.5, 0), box(.64, .2, .72, look.zapato || 0x282834, 0, -.92, -.1)); body.add(l); return l; };
   const legL = mk(-.3), legR = mk(.3);
-  body.add(box(1.3, 1.2, .68, camisa, 0, 1.6, 0), box(1.34, .16, .72, 0x23232d, 0, 1.04, 0));
-  const arm = (x) => { const a = grp(x, 1.95, 0); a.add(box(.46, .9, .52, camisa, 0, -.4, 0), box(.42, .34, .46, PIEL, 0, -1.0, 0)); body.add(a); return a; };
-  const armL = arm(-.9), armR = arm(.9);
+  const torso = box(look.panza ? 1.5 : 1.3, 1.2, look.panza ? 1.0 : .68, camisa, 0, 1.6, 0);
+  body.add(torso, box(look.panza ? 1.54 : 1.34, .16, look.panza ? 1.04 : .72, 0x23232d, 0, 1.04, 0));
+  const arm = (x) => { const a = grp(x, 1.95, 0); a.add(box(.46, .9, .52, look.brazo, 0, -.4, 0), box(.42, .34, .46, PIEL, 0, -1.0, 0)); body.add(a); return a; };
+  const armL = arm(look.panza ? -1.0 : -.9), armR = arm(look.panza ? 1.0 : .9);
   const head = grp(0, 2.2, 0); body.add(head);
   head.add(box(.5, .25, .5, PIEL, 0, .1, 0), box(1.12, 1.05, 1.04, PIEL, 0, .55, 0));
-  head.add(box(1.2, .34, 1.12, pelo, 0, 1.12, .03), box(1.2, .55, .16, pelo, 0, .75, .5), box(1.2, .22, .14, pelo, 0, 1.0, -.52));
-  if (i % 3 === 1) head.add(box(.34, .34, .34, pelo, -.5, 1.4, 0), box(.34, .34, .34, pelo, .5, 1.4, 0));
-  if (i % 3 === 2) head.add(box(.9, .5, .9, pelo, 0, 1.45, 0));
+  const pz = look.peinado, F = -.53; // el frente de la cara mira a -z
+  if (pz === 'pelado') head.add(box(.14, .5, .9, pelo, -.58, .6, .05), box(.14, .5, .9, pelo, .58, .6, .05), box(1.16, .4, .14, pelo, 0, .6, .53));
+  else {
+    head.add(box(1.2, .34, 1.12, pelo, 0, 1.12, .03), box(1.2, .55, .16, pelo, 0, .75, .5));
+    if (pz === 'gomina') head.add(box(1.22, .12, 1.14, 0x2a2a34, 0, 1.3, .03), box(.08, .14, .9, 0xf0f0f0, -.3, 1.3, .03)); // brillo y raya al costado
+    else if (pz === 'atras') head.add(box(1.2, .3, .5, pelo, 0, 1.0, .5), box(1.2, .2, .14, pelo, 0, 1.18, F + .06));
+    else if (pz === 'despeinado') { head.add(box(1.2, .22, .14, pelo, 0, 1.0, F + .01)); for (const [x, z] of [[-.4, -.3], [.1, -.1], [.45, .25], [-.2, .35]]) head.add(box(.3, .3, .3, pelo, x, 1.36, z)); }
+    else head.add(box(1.2, .22, .14, pelo, 0, 1.0, F + .01));
+    if (pz === 'colitas') head.add(box(.34, .34, .34, pelo, -.5, 1.4, 0), box(.34, .34, .34, pelo, .5, 1.4, 0));
+    if (pz === 'rodete') head.add(box(.9, .5, .9, pelo, 0, 1.45, 0));
+  }
   head.add(box(.12, .34, .3, PIEL, -.62, .55, 0), box(.12, .34, .3, PIEL, .62, .55, 0));
-  const fp = new THREE.Mesh(new THREE.PlaneGeometry(1.0, .88), new THREE.MeshBasicMaterial({ map: cara('normal'), transparent: true })); fp.position.set(0, .5, -.525); fp.rotation.y = Math.PI; head.add(fp);
-  root.userData = { body, legL, legR, armL, armR, head, fp, parts: [legL, legR, armL, armR, head], p0: [legL, legR, armL, armR, head].map(o => o.position.clone()), torso: body.children[2] };
+  const fp = new THREE.Mesh(new THREE.PlaneGeometry(1.0, .88), new THREE.MeshBasicMaterial({ map: cara(look.cara || 'normal'), transparent: true })); fp.position.set(0, .5, -.525); fp.rotation.y = Math.PI; head.add(fp);
+  const ex = look.extras, zf = look.panza ? -.52 : -.36;
+  if (ex === 'economista') {
+    body.add(box(.36, .9, .04, 0xffffff, 0, 1.68, zf - .01), box(.16, .8, .05, 0xd21e28, 0, 1.62, zf - .03)); // camisa y corbata roja
+    head.add(box(1.04, .07, .05, 0x111111, 0, .66, -.56), box(.36, .26, .04, 0x111111, -.24, .6, -.57), box(.36, .26, .04, 0x111111, .24, .6, -.57)); // anteojos
+    head.add(box(.5, .07, .04, 0x141418, 0, .33, -.56)); // bigotito
+    armR.add(box(.75, .5, .2, 0x6a3c1c, 0, -1.35, 0), box(.3, .08, .06, 0x3a2010, 0, -1.08, 0)); // maletín
+  } else if (ex === 'abogado') {
+    body.add(box(.36, .9, .04, 0x9fd0ff, 0, 1.68, zf - .01), box(.4, .18, .06, 0xb4141e, 0, 2.08, zf - .04), box(.12, .14, .07, 0x80101a, 0, 2.08, zf - .06)); // camisa celeste y moño
+    head.add(box(.6, .28, .06, pelo, 0, .2, -.53), box(.2, .3, .06, pelo, 0, .08, -.54)); // barba candado
+    armL.add(box(.18, .7, .18, 0xf2ead0, 0, -1.25, -.15)); // un expediente enrollado
+  } else if (ex === 'seguro') {
+    body.add(box(.4, .3, .05, 0xffffff, 0, 1.95, -.36), box(.34, .26, .06, 0xd21e28, -.35, 1.8, -.37)); // cuello de chomba y logo
+    body.add(box(1.0, .3, .3, 0x1e1e28, 0, 1.18, -.42)); // riñonera
+    head.add(box(1.22, .3, 1.14, 0xd21e28, 0, 1.22, .03), box(1.0, .08, .55, 0xd21e28, 0, 1.08, -.75)); // gorra con visera
+  } else if (ex === 'intendente') {
+    const banda = new THREE.Group(); banda.position.set(0, 1.6, zf - .02); banda.rotation.z = .7; body.add(banda);
+    banda.add(box(.3, 1.9, .04, 0x7cc4f0, 0, 0, 0), box(.1, 1.9, .05, 0xffffff, 0, 0, -.01));
+    head.add(box(.8, .14, .05, 0x3a2a20, 0, .32, -.56)); // bigote grande
+  } else if (ex === 'auris') {
+    head.add(box(.16, .9, .2, 0x1e1e24, -.7, 1.15, 0), box(.16, .9, .2, 0x1e1e24, .7, 1.15, 0), box(1.56, .16, .2, 0x1e1e24, 0, 1.6, 0), box(.28, .5, .5, 0xff3c78, -.74, .6, 0), box(.28, .5, .5, 0xff3c78, .74, .6, 0));
+  }
+  root.userData = { body, legL, legR, armL, armR, head, fp, look, parts: [legL, legR, armL, armR, head], p0: [legL, legR, armL, armR, head].map(o => o.position.clone()), torso };
   root.visible = false; scene.add(root); return root;
 }
 const kids = []; for (let i = 0; i < 11; i++) kids.push(kid(i)); window.__kids = kids;
+const ELENCO = {}; for (const r in LOOKS) ELENCO[r] = kid(0, LOOKS[r]);
 function pose(acc, t, p, k) {
   const f = Math.sin(t * 12 + k);
   const P = { bl: [.05 + .08 * f, 0], br: [-.05 - .08 * f, 0], ll: 0, lr: 0, salto: .04 * Math.abs(Math.sin(t * 3 + k)), caida: 0, cara: 'normal', giro: 0, temblor: 0, avance: 0 };
@@ -198,7 +240,7 @@ function poner(root, x, z, giro, acc, t, p, k, expl, avance) {
   U.armL.rotation.order = 'ZXY'; U.armR.rotation.order = 'ZXY';
   U.armL.rotation.set(P.bl[0], 0, -P.bl[1]); U.armR.rotation.set(P.br[0], 0, P.br[1]);
   U.legL.rotation.x = P.ll; U.legR.rotation.x = P.lr;
-  U.fp.material.map = cara(P.cara);
+  U.fp.material.map = cara(P.cara === 'normal' && U.look && U.look.cara ? U.look.cara : P.cara); // cada uno con su cara de siempre, salvo susto o risa
   const c = new THREE.Vector3(0, 1.5, 0);
   U.parts.forEach((o, j) => {
     const p0 = U.p0[j]; if (expl > 0) { const d = p0.clone().sub(c).normalize(); o.position.set(p0.x + d.x * expl * 7, p0.y + d.y * expl * 7 + expl * 4 - 7 * expl * expl, p0.z + d.z * expl * 7); o.rotation.x += expl * 6 * (1 + j); o.rotation.z += expl * 4 * j; } else o.position.copy(p0);
@@ -403,14 +445,16 @@ window.renderAt = function (v, t, p, tl) {
   const FOCO = { x: 0, y: 3.2, z: 3 };
   let pers = v.personajes; const accion = v.accion || 'saluda';
   if (typeof pers === 'number' || !Array.isArray(pers)) { const n = Math.max(1, Math.min(6, +pers || 3)); pers = Array.from({ length: n }, (_, k) => ({ x: (k % 2 ? 1 : -1) * (2.6 + 1.5 * Math.floor(k / 2)), z: 1 + 1.1 * (k % 3) })); }
-  for (let k = 0; k < 8; k++) kids[k].visible = false;
+  for (let k = 0; k < 8; k++) kids[k].visible = false; for (const r in ELENCO) ELENCO[r].visible = false;
+  const usados = new Set(); let libre = 0;
+  const modelo = (pe) => { const r = pe && pe.quien; if (r && ELENCO[r] && !usados.has(r)) { usados.add(r); return ELENCO[r]; } return kids[libre++]; };
   const m = v.monstruo; const M = ponerMonstruo(m, t, p); let MZ = M ? M.z : null, MX = m && m.x ? +m.x : 0, MS = M ? M.esc : 1;
   const items = [];
   pers.slice(0, 8).forEach((pe, k) => {
     let acc = pe.accion || (k === 0 ? accion : (['explota', 'cae', 'asusta'].includes(accion) ? 'asusta' : (['baila', 'rie'].includes(accion) ? 'baila' : (k % 2 ? 'saluda' : 'parado'))));
     let ex = 0; if (acc === 'explota') { ex = Math.max(0, (p - .45) / .55); if (ex > .9) return; if (p <= .4) acc = 'asusta'; }
     const T = traj(acc, t, p, k, +(pe.x || 0), +(pe.z || 4)); if (T.acc) acc = T.acc;
-    items.push({ k, acc, ex, T: { ...T } });
+    items.push({ k, acc, ex, T: { ...T }, obj: modelo(pe) });
   });
   // armonía: nada se superpone (ni personajes entre sí, ni con el monstruo, la balanza o los locales)
   for (let it = 0; it < 5; it++) {
@@ -426,8 +470,8 @@ window.renderAt = function (v, t, p, tl) {
     });
   }
   items.forEach(o => {
-    const { k, acc, ex, T } = o;
-    poner(kids[k], T.x, T.z, T.giro ?? (k > 0 ? .3 : .18) * Math.sin(k * 1.7 + t * .6), acc, t + k * .6, p, k, ex);
+    const { k, acc, ex, T, obj } = o;
+    poner(obj, T.x, T.z, T.giro ?? (k > 0 ? .3 : .18) * Math.sin(k * 1.7 + t * .6), acc, t + k * .6, p, k, ex);
     if (k === 0) { FOCO.x = T.x; FOCO.y = 3.2; FOCO.z = T.z; }
   });
   ponerPuente(v.puente, p, t); ponerSalpicadura(M && M.tocaAgua !== null ? M.tocaAgua * (tl / Math.max(p, .03)) : 1e9, tl);
