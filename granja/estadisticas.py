@@ -79,7 +79,7 @@ def _fig(w=9, h=5):
 
 def _marca(fig, demo):
     if demo:
-        fig.text(0.5, 0.5, "DATOS DE EJEMPLO\n(simulados)", color="#ffffff", alpha=0.07, fontsize=44, rotation=22, ha="center", va="center", fontweight="bold")
+        fig.text(0.5, 0.5, "DATOS DE EJEMPLO\n(simulados)", color=FG, alpha=0.07, fontsize=44, rotation=22, ha="center", va="center", fontweight="bold")
 
 
 def _guardar(fig, nombre):
