@@ -3,5 +3,5 @@ edge-tts
 groq
 pillow
 numpy
-requests
+playwright
 python-dotenv

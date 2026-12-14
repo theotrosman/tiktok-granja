@@ -1,7 +1,8 @@
 """Uso:
-  python main.py probar      -> genera UN video en out/cola sin subir nada
-  python main.py autorizar   -> login de TikTok (una vez)
-  python main.py correr      -> modo automático: un video cada INTERVALO_MIN minutos
+  python main.py ejemplo   -> renderiza el video de ejemplo (integrales) sin Groq ni TikTok
+  python main.py probar    -> genera UN video con Groq en out/cola, sin subir
+  python main.py login     -> iniciás sesión en TikTok a mano, una sola vez
+  python main.py correr    -> modo automático: un video cada INTERVALO_MIN minutos
 """
 import json
 import sys
@@ -9,13 +10,13 @@ import threading
 import time
 import traceback
 
-from granja import config, historias, render
+from granja import config, guion_mate, render
 
 
 def producir_uno():
-    h = historias.generar()
-    ruta = render.renderizar(h)
-    print(f"[ok] {h['titulo']} ({h['formato']}{', ' + h['personaje'] if h['personaje'] else ''}) -> {ruta.name}")
+    g = guion_mate.generar()
+    ruta = render.renderizar(g)
+    print(f"[ok] {g['tema']}: {g['titulo']} -> {ruta.name}")
     return ruta
 
 
@@ -34,7 +35,7 @@ def _productor():
 
 
 def correr():
-    from granja import tiktok
+    from granja import tiktok_web
 
     threading.Thread(target=_productor, daemon=True).start()
     while True:
@@ -44,7 +45,7 @@ def correr():
             video = pendientes[0]
             meta = json.loads(video.with_suffix(".json").read_text())
             try:
-                tiktok.subir(video, meta)
+                tiktok_web.subir(video, meta)
                 print(f"[subido] {meta['titulo']}")
                 video.rename(video.with_suffix(".subido"))
             except Exception:
@@ -56,11 +57,14 @@ def correr():
 
 if __name__ == "__main__":
     orden = sys.argv[1] if len(sys.argv) > 1 else ""
-    if orden == "probar":
+    if orden == "ejemplo":
+        from granja.ejemplo_integrales import EJEMPLO
+        print(render.renderizar(EJEMPLO))
+    elif orden == "probar":
         producir_uno()
-    elif orden == "autorizar":
-        from granja import tiktok
-        tiktok.autorizar()
+    elif orden == "login":
+        from granja import tiktok_web
+        tiktok_web.login()
     elif orden == "correr":
         correr()
     else:
