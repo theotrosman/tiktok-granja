@@ -174,7 +174,7 @@ function kid(i) {
   root.userData = { body, legL, legR, armL, armR, head, fp, parts: [legL, legR, armL, armR, head], p0: [legL, legR, armL, armR, head].map(o => o.position.clone()), torso: body.children[2] };
   root.visible = false; scene.add(root); return root;
 }
-const kids = []; for (let i = 0; i < 11; i++) kids.push(kid(i));
+const kids = []; for (let i = 0; i < 11; i++) kids.push(kid(i)); window.__kids = kids;
 function pose(acc, t, p, k) {
   const f = Math.sin(t * 12 + k);
   const P = { bl: [.05 + .08 * f, 0], br: [-.05 - .08 * f, 0], ll: 0, lr: 0, salto: .04 * Math.abs(Math.sin(t * 3 + k)), caida: 0, cara: 'normal', giro: 0, temblor: 0, avance: 0 };
@@ -321,9 +321,11 @@ function ponerEdificio(txt, t) {
   const pos = edif.flag.geometry.attributes.position; for (let i = 0; i < pos.count; i++) { const x = pos.getX(i) + 1.1; pos.setZ(i, .25 * x * Math.sin(t * 5 - x * 2)); } pos.needsUpdate = true;
 }
 // ---------- cartel ----------
-const cartel = (() => { const g = grp(0, 0, 13); g.add(box(.3, 5.4, .3, 0x6e4c2c, -2.2, 2.7, 0), box(.3, 5.4, .3, 0x6e4c2c, 2.2, 2.7, 0)); const tab = new THREE.Mesh(new THREE.BoxGeometry(5.6, 2.6, .25), [mat(0xe1b97d), mat(0xe1b97d), mat(0xe1b97d), mat(0xe1b97d), mat(0xe1b97d), new THREE.MeshBasicMaterial()]); tab.position.set(0, 5.2, 0); tab.castShadow = true; g.add(tab); g.visible = false; scene.add(g); return { g, tab, txt: null }; })();
+const cartel = (() => { const g = grp(3.9, 0, 9); g.rotation.y = .45; g.add(box(.3, 5.4, .3, 0x6e4c2c, -2.2, 2.7, 0), box(.3, 5.4, .3, 0x6e4c2c, 2.2, 2.7, 0)); const tab = new THREE.Mesh(new THREE.BoxGeometry(5.6, 2.6, .25), [mat(0xe1b97d), mat(0xe1b97d), mat(0xe1b97d), mat(0xe1b97d), mat(0xe1b97d), new THREE.MeshBasicMaterial()]); tab.position.set(0, 5.2, 0); tab.castShadow = true; g.add(tab); g.visible = false; scene.add(g); return { g, tab, txt: null }; })();
 function ponerCartel(txt) {
-  cartel.g.visible = !!txt; if (!txt || cartel.txt === txt) return; cartel.txt = txt;
+  cartel.g.visible = !!txt; if (!txt) return;
+  if (/PUENTE/i.test(txt)) { cartel.g.position.set(4.6, 0, RIO_Z + 4.6); cartel.g.rotation.y = 0.15; } else { cartel.g.position.set(3.9, 0, 9); cartel.g.rotation.y = .45; }
+  if (cartel.txt === txt) return; cartel.txt = txt;
   const pal = txt.toUpperCase().split(' '), mid = Math.ceil(pal.length / 2), t2 = pal.length > 2 ? pal.slice(0, mid).join(' ') + '\n' + pal.slice(mid).join(' ') : pal.join('\n');
   cartel.tab.material[5] = new THREE.MeshBasicMaterial({ map: texto(t2, 460, 220, '#e1b97d', '#3a1c0a', pal.length > 2 ? 62 : 80) });
 }
@@ -341,7 +343,7 @@ const PLANOS = {
   lateral: (k, F) => ({ pos: [-6, 3.0, F.z - 3 + 2 * k], tgt: [F.x, 2.6, F.z + 1] }),
   hombro: (k, F, M) => ({ pos: [F.x + 2.0, 3.6, F.z - 3.6 - k], tgt: [0, 5, M ? M.z : 24], zoom: 1.05 }),
   monstruo: (k, F, M) => ({ pos: [3 - 2 * k, 2.0, (M ? M.z : 26) - 14 + 2 * k], tgt: [0, 5.5, M ? M.z : 26] }),
-  puente: (k, F, M) => ({ pos: [9 - 3 * k, 5.5, RIO_Z - 14 + 2 * k], tgt: [0, 2.5, RIO_Z + 1] }),
+  puente: (k, F, M) => ({ pos: [6 - 2 * k, 6, RIO_Z - 17 + 2 * k], tgt: [1.6, 2.6, RIO_Z + 1.5] }),
   rio: (k, F, M) => ({ pos: [-15 + 2 * k, 3.5, RIO_Z - 5], tgt: [0, 2, RIO_Z + .5] }),
   tras: (k, F, M) => ({ pos: [F.x + .5, F.y + 2, F.z - 4.5 - k], tgt: [F.x, F.y, F.z + 8] }),
   crash: (k, F) => ({ pos: [F.x + 1, F.y + .6, F.z - 12 + 6 * k], tgt: [F.x, F.y + .4, F.z], zoom: .9 + .4 * k }),
@@ -350,8 +352,10 @@ const ALIAS = { frente: 'general', cerca: 'primer', alto: 'grua', fija: 'general
 function camara(v, t, p, tl, F, M) {
   let lista = Array.isArray(v.camara) ? v.camara : [v.camara || (M ? 'monstruo' : 'general')];
   lista = lista.map(n => PLANOS[n] ? n : (ALIAS[n] || 'general')).slice(0, 3);
+  if (v.comercios) lista = lista.map(n => ['primer', 'bajo', 'crash', 'tras', 'hombro', 'lateral', 'orbita'].includes(n) ? 'general' : n); // con los locales, plano abierto: que los carteles entren enteros
   const dur = p > .03 ? tl / p : 3, n = lista.length, idx = Math.min(n - 1, Math.floor(p * n)), k = ease(p * n - idx);
   const pl = PLANOS[lista[idx]](k, F, M);
+  if (cartel.txt && cartel.g.visible && ['primer', 'bajo', 'crash', 'tras', 'hombro'].includes(lista[idx])) cartel.g.visible = false; // en planos cerrados el cartel saldría cortado
   const pulso = idx > 0 ? Math.exp(-(p * n - idx) * dur / n * 8) : 0;
   camera.zoom = (pl.zoom || 1) * (1 + .04 * pulso); camera.updateProjectionMatrix();
   const P = pl.pos; if (Math.abs(P[0]) > 6.2 && P[2] > -1 && P[2] < 23 && P[1] < 8) P[0] = Math.sign(P[0]) * 6.2;
@@ -394,7 +398,7 @@ window.renderAt = function (v, t, p, tl) {
       if (d < 2.3) { if (d < 1e-3) { dx = Math.cos(i * 2.1); dz = Math.sin(i * 2.1); d = 1; } const f = (2.3 - d) / 2 / d; A.x -= dx * f; A.z -= dz * f; B.x += dx * f; B.z += dz * f; }
     }
     items.forEach(o => {
-      const T = o.T; T.x = Math.max(-5.6, Math.min(5.6, T.x)); T.z = Math.max(-3, Math.min(12, T.z));
+      const T = o.T; T.x = Math.max(-5.6, Math.min(5.6, T.x)); T.z = Math.max(-3, Math.min(22, T.z));
       if (MZ !== null && Math.abs(T.x - MX) < 2.6 * MS + 1.0 && Math.abs(T.z - MZ) < 1.7 * MS + 1.0) T.z = MZ - 1.7 * MS - 1.0;
       if (v.balanza) { if (T.z > 4.9) T.z = 4.9; }
       if (v.comercios) { if (T.z > 7.4) T.z = 7.4; }
@@ -412,6 +416,12 @@ window.renderAt = function (v, t, p, tl) {
   ponerEdificio(v.edificio ? String(v.edificio).slice(0, 24) : null, t);
   SHAKE = 0; if (M) { SHAKE = Math.max(0, (30 - M.z) / 30) * .35 * Math.abs(Math.sin(t * 4.5)); if (m.explota && p > .55 && p < .8) SHAKE = 1.0 * (1 - (p - .55) / .25); if (M.cae > .6) SHAKE = Math.max(SHAKE, .8 * (1 - (M.cae - .6) / .4)); }
   camara(v, t, p, tl, FOCO, M);
+  if (cartel.g.visible) { // si el cartel no entra entero en el cuadro, no se muestra (nada cortado a medias)
+    camera.updateMatrixWorld(); cartel.tab.updateMatrixWorld(true);
+    const bb = new THREE.Box3().setFromObject(cartel.tab); let fuera = false;
+    for (const x of [bb.min.x, bb.max.x]) for (const y of [bb.min.y, bb.max.y]) for (const z of [bb.min.z, bb.max.z]) { const q = new THREE.Vector3(x, y, z).project(camera); if (q.x < -.97 || q.x > .97 || q.y > .97 || q.z > 1) fuera = true; }
+    if (fuera) cartel.g.visible = false;
+  }
   renderer.render(scene, camera);
   if (v.explosion !== false && (v.accion === 'explota' || pers.some(x => x.accion === 'explota') || (m && m.explota))) { const q = (p - .45) / .15; window.__flash = q > 0 && q < 1 ? .75 * (1 - q) : 0; } else window.__flash = 0;
   return renderer.domElement.toDataURL('image/jpeg', 0.92);
