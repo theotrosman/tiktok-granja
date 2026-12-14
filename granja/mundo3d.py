@@ -55,8 +55,8 @@ class _Mundo:
         else:
             ruta.fulfill(status=404, body="")
 
-    def cuadro(self, v, t, p):
-        url = self.pag.evaluate("([v, t, p]) => window.renderAt(v, t, p)", [v, t, p])
+    def cuadro(self, v, t, p, tl):
+        url = self.pag.evaluate("([v, t, p, tl]) => window.renderAt(v, t, p, tl)", [v, t, p, tl])
         img = Image.open(io.BytesIO(base64.b64decode(url.split(",", 1)[1]))).convert("RGB")
         flash = self.pag.evaluate("window.__flash || 0")
         if flash > 0:
@@ -75,7 +75,7 @@ def render3d(v, t, p, tl):
     m = getattr(_estado, "mundo", None)
     if m is None:
         m = _estado.mundo = _Mundo()
-    return m.cuadro(v, float(t), float(p)), []
+    return m.cuadro(v, float(t), float(p), float(tl)), []
 
 
 def cerrar():

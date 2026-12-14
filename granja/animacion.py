@@ -755,8 +755,8 @@ def esc_tangente(img, d, v, p, tl, col, t, i):
         d.ellipse((x - 15, y - 15, x + 15, y + 15), fill=BLANCO, outline=NEGRO, width=4)
     s = f"PENDIENTE = {m:.2f}".replace(".", ",")
     a = ancho_txt(s, 40) + 44
-    _barra(d, W / 2 - a / 2, 860, W / 2 + a / 2, 936, cm, NEGRO, 8)
-    txt(d, (W / 2, 898), s, 40, NEGRO if cm != BLANCO else NEGRO)
+    _barra(d, L + 6, T + 6, L + 6 + a, T + 66, cm, NEGRO, 8)  # arriba a la izquierda, dentro del gráfico: abajo van los subtítulos
+    txt(d, (L + 6 + a / 2, T + 36), s, 40, NEGRO)
     _expr_chip(d, v, col, tl)
 
 
@@ -784,10 +784,11 @@ def esc_riemann(img, d, v, p, tl, col, t, i):
     pts = [(tx(xs[j]), ty(ys[j])) for j in range(len(xs)) if ok[j] and T - 60 <= ty(ys[j]) <= B + 60]
     if len(pts) > 1:
         linea(d, pts, col, 6)
-    for s, y in ((f"{n} RECTÁNGULOS", 850), (f"ÁREA ≈ {total:.2f}".replace(".", ","), 925)):
-        a_ = ancho_txt(s, 38) + 44
-        _barra(d, W / 2 - a_ / 2, y - 38, W / 2 + a_ / 2, y + 38, NEGRO if y == 850 else ACIDO, ACIDO if y == 850 else NEGRO, 7)
-        txt(d, (W / 2, y), s, 38, BLANCO if y == 850 else NEGRO)
+    for s, y in ((f"{n} RECTÁNGULOS", T + 40), (f"ÁREA ≈ {total:.2f}".replace(".", ","), T + 112)):  # dentro del gráfico, arriba: abajo van los subtítulos
+        a_ = ancho_txt(s, 34) + 40
+        prim = y == T + 40
+        _barra(d, L + 6, y - 32, L + 6 + a_, y + 32, NEGRO if prim else ACIDO, ACIDO if prim else NEGRO, 6)
+        txt(d, (L + 6 + a_ / 2, y), s, 34, BLANCO if prim else NEGRO)
     _expr_chip(d, v, col, tl)
 
 

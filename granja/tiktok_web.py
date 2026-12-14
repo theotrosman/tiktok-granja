@@ -98,7 +98,14 @@ def subir(video: Path, meta: dict):
         ctx = _contexto(p, config.TIKTOK_VISIBLE)
         page = ctx.pages[0] if ctx.pages else ctx.new_page()
         try:
-            page.goto(UPLOAD, wait_until="domcontentloaded")
+            for intento in range(4):  # a veces TikTok corta la primera carga (ERR_ABORTED) mientras redirige
+                try:
+                    page.goto(UPLOAD, wait_until="domcontentloaded")
+                    break
+                except Exception:
+                    if intento == 3:
+                        raise
+                    page.wait_for_timeout(4000)
             page.wait_for_timeout(5000)
             if "login" in page.url:
                 raise RuntimeError("No hay sesión de TikTok: corré `python main.py login`")
