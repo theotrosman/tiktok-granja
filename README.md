@@ -106,6 +106,16 @@ El humor, la estructura de enseñanza, las reglas de enganche (bucle abierto, de
 
 `granja/biblioteca.py` trae cursos completos con humor ácido (derivadas e integrales en 4 partes cada uno: intuición, por definición, por tabla y trucos; más límites, ecuaciones, Pitágoras y probabilidad). La granja alterna un video de la biblioteca con uno generado por Groq, así salen intercalados. `python main.py biblioteca [todos]` los renderiza a la cola. Un guion puede pedir un efecto de sonido puntual (`sfx="huss"`, `sfx_fin="huss"` al terminar la frase); además hay remates automáticos: vine boom en las explosiones, bruh en los errores comunes, scratch cuando aparece el monstruo.
 
+## Usar como plantilla
+
+Este repo es una plantilla de GitHub: tocá **Use this template** arriba a la derecha y te queda una copia propia, sin el historial.
+Después, en tu copia:
+
+1. Copiá `.env.example` a `.env` y poné tu clave de Groq, el nombre de tu canal (`NOMBRE_CANAL`) y tu usuario (`MARCA`, la marca de agua).
+2. Cambiá el tema del canal: los temas y cursos están en `granja/guion_mate.py` (`TEMAS`), los formatos de hook en `FORMATOS`, las tramas del pueblo en `granja/tramas.py` y los videos escritos a mano en `granja/biblioteca.py`.
+3. Poné tus sonidos en `assets/sfx/` y, si querés, clips de fondo propios en `assets/fondos/` (ver *Contenido ajeno* en los avisos).
+4. `python main.py probar` para ver un video antes de publicar nada; la publicación arranca recién cuando creás `state/publicar_ok`.
+
 ## Empezar
 
 El 3D usa three.js, que se baja una vez con `python main.py preparar3d` (a `assets/vendor/`, ignorado por git). Requisitos: Python 3.9+, una cuenta de TikTok y una clave gratis de [Groq](https://console.groq.com/keys). `ffmpeg` viene incluido vía `imageio-ffmpeg`. Probado en macOS (las fuentes del motor de animación se buscan en `/System/Library/Fonts`; en Linux cae a DejaVu).
