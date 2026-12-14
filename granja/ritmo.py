@@ -14,7 +14,7 @@ from .estado import guardar, leer
 
 DESCANSO = (1, 8)        # no se publica entre la 1:00 y las 8:00 (hora de la compu)
 TOPE_DIARIO = 8
-CALENTAMIENTO = [(3, 2.4), (7, 1.5)]   # (hasta el día N de vida de la cuenta, multiplicador del intervalo)
+CALENTAMIENTO = [(3, 1.5), (7, 1.2)]   # (hasta el día N de vida de la cuenta, multiplicador del intervalo)
 
 
 def _estado():

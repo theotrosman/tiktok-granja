@@ -18,7 +18,7 @@ IDIOMA = os.getenv("IDIOMA", "español rioplatense")
 VOZ_NARRADOR = os.getenv("VOZ_NARRADOR", "es-AR-TomasNeural")
 NOMBRE_CANAL = os.getenv("NOMBRE_CANAL", "Mi Canal")
 MARCA = os.getenv("MARCA", "@tu_usuario")  # marca de agua discreta en cada video
-INTERVALO_MIN = int(os.getenv("INTERVALO_MIN", "150"))
+INTERVALO_MIN = int(os.getenv("INTERVALO_MIN", "100"))
 COLCHON = int(os.getenv("COLCHON", "2"))
 # 1 = se ve la ventana del navegador al subir (recomendado al principio); 0 = oculto
 TIKTOK_VISIBLE = os.getenv("TIKTOK_VISIBLE", "1") == "1"
