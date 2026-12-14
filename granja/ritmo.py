@@ -56,12 +56,16 @@ def _ajustar_noche(ts):
 def proximo_turno():
     """Cuándo toca publicar (timestamp). Bloquea hasta entonces lo decide quien llama."""
     e = _estado()
+    guardado = e.get("turno") or {}
+    if e["ultima"] and guardado.get("tras") == e["ultima"]:  # ya estaba sorteado: reiniciar no lo cambia
+        return guardado["ts"]
     base = e["ultima"] + espera_segundos(e) if e["ultima"] else time.time()
     t = _ajustar_noche(max(base, time.time() if not e["ultima"] else base))
     hoy = datetime.fromtimestamp(t).strftime("%Y-%m-%d")
     if e["hoy"]["dia"] == hoy and e["hoy"]["n"] >= min(TOPE_DIARIO, tope_de(hoy)):  # tope: mañana a la mañana
         manana = datetime.fromtimestamp(t).replace(hour=DESCANSO[1], minute=random.randint(5, 50), second=0) + timedelta(days=1)
         t = manana.timestamp()
+    e["turno"] = {"ts": t, "tras": e["ultima"]}
     guardar("ritmo.json", e)
     return t
 
