@@ -10,6 +10,7 @@ import json
 import random
 
 from . import config, render
+from .guion_mate import descripcion
 
 ESTADO = config.ESTADO / "biblioteca.json"
 CIELOS = ("dia", "noche", "rojo")
@@ -61,9 +62,9 @@ def curso(tema, tags, partes):
     n = len(partes)
     out = []
     for k, (titulo, gancho, escenas) in enumerate(partes, 1):
-        out.append({"id": f"{tema}-{k}", "titulo": titulo, "descripcion": f"Parte {k}/{n} · {gancho}"[:100], "hashtags": tags + ["matematica", "aprendeentiktok"],
+        out.append({"id": f"{tema}-{k}", "titulo": titulo, "descripcion": descripcion(k, n, gancho), "hashtags": ["enestepueblo"] + tags + ["matematica", "aprendeentiktok"],
                     "parte": (k, n), "tema": tema, "hook": gancho, "formato": "biblioteca", "escenas": escenas,
-                    "voz": ["es-MX-JorgeNeural", "es-UY-MateoNeural", "es-ES-AlvaroNeural", "es-CO-GonzaloNeural"][k % 4], "velocidad": "+12%", "tono": "+0Hz"})
+                    "voz": ["es-MX-JorgeNeural", "es-UY-MateoNeural", "es-ES-AlvaroNeural", "es-CO-GonzaloNeural"][k % 4], "velocidad": "+20%", "tono": "+0Hz"})
     return out
 
 
@@ -193,7 +194,7 @@ GUIONES = (
             e("Nueve de cada diez creen que todo crece parejo. Por eso el economista tiene trabajo.", pers(9, "creen que crece parejo")),
             e("Desafío: si duplicás cada día, ¿cuántos clientes tenés el día diez?", cuenta("2¹⁰ = ?")),
         ]),
-        ("Logaritmos: el terremoto que el comité midió mal", "Hubo un terremoto de 6. El comité dijo que era el doble que uno de 3. Pelotudos.", [
+        ("Logaritmos: el terremoto que el comité midió mal", "Hubo un terremoto de 6. El comité dijo que era el doble que uno de 3. No.", [
             e("En este pueblo hubo un terremoto. Magnitud seis.", P3("rojo", ["general", "grua"], personajes=[{"x": -2.6, "z": 1.5, "accion": "asusta"}, {"x": 0, "z": 2.5, "accion": "cae"}, {"x": 2.6, "z": 1.5, "accion": "asusta"}]), sfx_fin="huss"),
             e("El comité tranquilizó a todos: el del año pasado fue de tres, así que este es el doble.", P3("rojo", ["general", "primer"], personajes=[{"x": 0, "z": 1.5, "accion": "señala"}], edificio="MUNICIPALIDAD", cartel="SOLO EL DOBLE")),
             e("Los pelotudos no saben que la escala es logarítmica.", P3("rojo", "primer", personajes=[{"x": 0, "z": 1, "accion": "parado"}]), sfx_fin="bruh"),
@@ -316,6 +317,145 @@ GUIONES = (
             e("Publiqué la mediana en la plaza. El intendente me declaró enemigo del crecimiento.", P3("rojo", ["general", "primer"], personajes=[{"x": 0, "z": 1, "accion": "parado"}], edificio="MUNICIPALIDAD"), sfx_fin="fahhh"),
             e("Ocho de cada diez creen que el promedio es lo que gana la mayoría.", pers(8, "confunden promedio con mediana")),
             e("Desafío: sueldos de uno, dos, dos, tres y cien. ¿Cuál es la mediana?", cuenta("1, 2, 2, 3, 100")),
+        ]),
+    ]),
+    curso("fracciones", ["fracciones", "secundaria"], [
+        ("Fracciones: el concurso de tortas del comité", "El comité repartió una torta y al economista le tocó más. Siempre le toca más.", [
+            e("En este pueblo el comité organizó un concurso de tortas. Y la ganadora se repartía entre los tres.", P3("dia", ["general", "orbita"], personajes=[{"x": -2.6, "z": 1.5, "accion": "baila"}, {"x": 0, "z": 2.5, "accion": "saluda"}, {"x": 2.6, "z": 1.5, "accion": "baila"}], cartel="CONCURSO DE TORTAS", edificio="MUNICIPALIDAD"), sfx_fin="huss"),
+            e("El economista propuso: la mitad para mí, un tercio para el abogado y el resto para el del seguro.", P3("dia", "primer", personajes=[{"x": 0, "z": 1, "accion": "señala"}])),
+            e("Al del seguro le pareció justo. Al del seguro siempre le parece justo lo que no entiende.", P3("dia", "primer", personajes=[{"x": 0, "z": 1, "accion": "rie"}]), sfx_fin="bruh"),
+            e("Para sumar fracciones con distinto denominador, buscás uno común. Entre dos y tres, seis.", ec("1/2 + 1/3", "= 3/6 + 2/6")),
+            e("Tres sextos más dos sextos: cinco sextos.", ec("3/6 + 2/6 = 5/6")),
+            e("Lo que queda es uno menos cinco sextos: un sexto. La porción más chica.", ec("1 − 5/6 = 1/6")),
+            e("El economista se quedó con el triple que el del seguro. Y lo llamó distribución equitativa.", {"tipo": "barras", "items": [{"nombre": "Economista", "valor": 3}, {"nombre": "Abogado", "valor": 2}, {"nombre": "Seguro", "valor": 1}]}),
+            e("Al año siguiente el del seguro vendió un seguro contra porciones chicas. Lo compró él mismo.", P3("dia", ["general", "primer"], personajes=[{"x": 0, "z": 1, "accion": "parado"}, {"x": -2.8, "z": 2, "accion": "rie"}]), sfx_fin="fahhh"),
+            e("Siete de cada diez suman numeradores y denominadores por separado. Mal.", pers(7, "suman arriba y abajo")),
+            e("Desafío: un cuarto más un sexto. Comentá el resultado.", cuenta("1/4 + 1/6 = ?")),
+        ]),
+    ]),
+    curso("regla de tres", ["regladetres", "secundaria"], [
+        ("Regla de tres: el camión de cubos del economista", "Un camión repartía cubos entre los locales. El economista hizo la cuenta. Mal, a su favor.", [
+            e("En este pueblo un camión reparte cubos a los locales según lo que vende cada uno.", P3("dia", "general", personajes=[{"x": 1.7, "z": 4, "accion": "parado"}, {"x": -1.7, "z": 4, "accion": "parado"}], comercios={"izq": "ALMACEN ECONOMISTA", "der": "KIOSCO DEL PUENTE", "izq_n": [2, 2], "der_n": [2, 2]}), sfx_fin="huss"),
+            e("El repartidor, obvio, era el economista.", P3("dia", "primer", personajes=[{"x": 0, "z": 1, "accion": "señala"}]), sfx_fin="bruh"),
+            e("La regla: por cada cuatro ventas, seis cubos. El kiosco vendió diez. Le dio siete.", P3("dia", "general", personajes=[{"x": 1.7, "z": 4, "accion": "baila"}, {"x": -1.7, "z": 4, "accion": "asusta"}], comercios={"izq": "ALMACEN ECONOMISTA", "der": "KIOSCO DEL PUENTE", "izq_n": [2, 20], "der_n": [2, 7]})),
+            e("Esto es una regla de tres directa: si una cosa crece, la otra crece en la misma proporción.", ec("4 ventas → 6 cubos", "10 ventas → x")),
+            e("Multiplicás cruzado y dividís: diez por seis, sobre cuatro.", ec("x = 10 · 6 / 4")),
+            e("Sesenta sobre cuatro: quince cubos. No siete.", ec("x = 60 / 4 = 15")),
+            e("Le fuimos a reclamar. Nos dio los ocho que faltaban y una factura por el reclamo.", P3("dia", "general", personajes=[{"x": 1.7, "z": 4, "accion": "asusta"}, {"x": -1.7, "z": 4, "accion": "baila"}], comercios={"izq": "ALMACEN ECONOMISTA", "der": "KIOSCO DEL PUENTE", "izq_n": [20, 12], "der_n": [7, 15]}), sfx_fin="fahhh"),
+            e("El error más común: dividir para el lado que te conviene.", pers(8, "cruzan al revés")),
+            e("Desafío: tres litros cuestan nueve mil pesos. ¿Cuánto cuestan cinco litros?", cuenta("3 → 9000   5 → ?")),
+        ]),
+    ]),
+    curso("notación científica", ["notacioncientifica", "secundaria"], [
+        ("Notación científica: el economista quiso cobrar las estrellas", "El comité dijo que iba a contar las estrellas y cobrarlas de a una.", [
+            e("En este pueblo, en el festival de verano, el comité anunció que iba a contar todas las estrellas.", P3("noche", ["grua", "general"], personajes=[{"x": -2.6, "z": 1.5, "accion": "señala"}, {"x": 0, "z": 2.5, "accion": "saluda"}, {"x": 2.6, "z": 1.5, "accion": "señala"}], edificio="MUNICIPALIDAD"), sfx_fin="huss"),
+            e("Y el economista, cobrarlas de a una. Como impuesto al brillo.", P3("noche", "primer", personajes=[{"x": 0, "z": 1, "accion": "rie"}]), sfx_fin="bruh"),
+            e("En nuestra galaxia hay unos cien mil millones de estrellas. Un uno con once ceros.", ec("100.000.000.000")),
+            e("Escribir tantos ceros es para gente con tiempo. Por eso existe la notación científica.", ec("1 · 10¹¹")),
+            e("Un número entre uno y diez, por diez elevado a la cantidad de lugares que corriste la coma.", ec("a · 10ⁿ", "1 ≤ a < 10")),
+            e("Si cuenta una estrella por segundo, sin dormir, ¿cuánto tarda?", ec("10¹¹ segundos = ?")),
+            e("Un año tiene unos tres por diez a la siete segundos. Dividís.", ec("10¹¹ / (3 · 10⁷)", "≈ 3300 años")),
+            e("Tres mil trescientos años. El comité aprobó el presupuesto igual.", P3("noche", ["general", "primer"], personajes=[{"x": 0, "z": 1, "accion": "parado"}], edificio="MUNICIPALIDAD", cartel="3300 AÑOS"), sfx_fin="fahhh"),
+            e("El error clásico: contar mal los lugares de la coma.", pers(7, "cuentan mal los ceros")),
+            e("Desafío: escribí cuatro millones quinientos mil en notación científica.", cuenta("4.500.000 = ?")),
+        ]),
+    ]),
+    curso("sistemas de ecuaciones", ["sistemasdeecuaciones", "secundaria"], [
+        ("Sistemas de ecuaciones: el cajero del banco del pueblo", "El cajero daba billetes con una regla absurda. Dos ecuaciones y se acabó el misterio.", [
+            e("En este pueblo el banco te da billetes de mil y de dos mil, pero nunca te dice cuántos de cada uno.", P3("dia", "general", personajes=[{"x": -1.7, "z": 4, "accion": "parado"}], comercios={"izq": "BANCO DEL PUEBLO", "der": "KIOSCO DEL PUENTE", "izq_n": [8, 8], "der_n": [3, 3]}), sfx_fin="huss"),
+            e("Me dio ocho billetes y en total diez mil pesos. ¿Cuántos de cada uno? Secreto bancario.", P3("dia", "primer", personajes=[{"x": 0, "z": 1, "accion": "asusta"}]), sfx_fin="bruh"),
+            e("Dos incógnitas: x billetes de mil, y billetes de dos mil. Necesitás dos ecuaciones.", ec("x + y = 8", "1000x + 2000y = 10000")),
+            e("Simplificás la segunda dividiendo por mil.", ec("x + 2y = 10")),
+            e("Restás la primera a la segunda: las x se van.", ec("(x + 2y) − (x + y) = 10 − 8", "y = 2")),
+            e("Si y es dos, x es seis. Seis de mil y dos de dos mil.", ec("x = 8 − 2 = 6")),
+            e("Verificás: seis mil más cuatro mil, diez mil. Cierra.", ec("6 · 1000 + 2 · 2000 = 10000")),
+            e("Le expliqué al cajero cómo lo descubrí. Me cobró comisión por la explicación.", P3("dia", "general", personajes=[{"x": -1.7, "z": 4, "accion": "parado"}, {"x": 1.7, "z": 4, "accion": "rie"}], comercios={"izq": "BANCO DEL PUEBLO", "der": "KIOSCO DEL PUENTE", "izq_n": [8, 9], "der_n": [3, 3]}), sfx_fin="fahhh"),
+            e("Muchos intentan sacar dos incógnitas de una sola ecuación. No se puede.", pers(7, "usan una sola ecuación")),
+            e("Desafío: diez billetes, veintiséis mil pesos, de mil y de cinco mil. ¿Cuántos de cada uno?", cuenta("x + y = 10")),
+        ]),
+    ]),
+    curso("interés compuesto", ["interescompuesto", "finanzas"], [
+        ("Interés compuesto: las cuotas sin interés del vendedor de seguros", "El del seguro vendía todo en cuotas. Sin interés, decía. El interés estaba en la letra chica.", [
+            e("En este pueblo el vendedor de seguros abrió un local. Todo en cuotas.", P3("dia", "general", personajes=[{"x": 1.7, "z": 4, "accion": "saluda"}], comercios={"izq": "CUOTAS DEL SEGURO", "der": "VERDULERIA", "izq_n": [10, 10], "der_n": [6, 6]}), sfx_fin="huss"),
+            e("Te prestaba cien mil y le devolvías un diez por ciento más cada mes. Sobre lo que debías.", P3("dia", "primer", personajes=[{"x": 0, "z": 1, "accion": "señala"}])),
+            e("El abogado firmó por un año. Leyó el contrato. Firmó igual. Profesional.", P3("dia", "primer", personajes=[{"x": 0, "z": 1, "accion": "rie"}]), sfx_fin="bruh"),
+            e("Diez por ciento sobre lo que debés es interés compuesto: cada mes multiplicás por uno coma uno.", ec("100.000 · 1,1 = 110.000")),
+            e("Al segundo mes no sumás diez mil: multiplicás de nuevo.", ec("110.000 · 1,1 = 121.000")),
+            e("Después de doce meses: uno coma uno a la doce.", ec("100.000 · 1,1¹² ≈ 313.843")),
+            e("Más del triple. Con interés simple habrían sido doscientos veinte mil.", {"tipo": "grafico", "expr": "1.1**x", "xmin": 0, "xmax": 12, "area": False}),
+            e("El abogado hizo juicio. Lo perdió. El contrato lo había redactado él.", P3("rojo", ["general", "primer"], personajes=[{"x": 0, "z": 1, "accion": "asusta"}], edificio="TRIBUNAL"), sfx_fin="fahhh"),
+            e("La mayoría calcula el diez por ciento una vez y lo multiplica por doce.", pers(8, "calculan interés simple")),
+            e("Desafío: ¿cuánto debés después de dos meses al veinte por ciento, si pediste mil?", cuenta("1000 · 1,2² = ?")),
+        ]),
+    ]),
+    curso("círculo", ["circulo", "secundaria"], [
+        ("Área del círculo: una grande o dos medianas", "Pizza grande o dos medianas al mismo precio. El comité eligió dos medianas. Error.", [
+            e("En este pueblo la pizzería tiene una promo: una grande o dos medianas, mismo precio.", P3("noche", "general", personajes=[{"x": 1.7, "z": 4, "accion": "parado"}, {"x": -1.7, "z": 4, "accion": "parado"}], comercios={"izq": "PIZZERIA", "der": "HELADERIA", "izq_n": [6, 6], "der_n": [4, 4]}), sfx_fin="huss"),
+            e("El comité votó dos medianas. Porque dos es más que una. Unanimidad.", P3("noche", ["general", "primer"], personajes=[{"x": -2.6, "z": 1.5, "accion": "baila"}, {"x": 0, "z": 2.5, "accion": "señala"}, {"x": 2.6, "z": 1.5, "accion": "baila"}]), sfx_fin="bruh"),
+            e("La grande mide cuarenta centímetros de diámetro. Cada mediana, veintiocho.", {"tipo": "figura", "forma": "circulo", "etiquetas": ["40 cm"]}),
+            e("El área del círculo es pi por el radio al cuadrado. El radio es la mitad del diámetro.", ec("A = π · r²")),
+            e("La grande: pi por veinte al cuadrado. Unos mil doscientos cincuenta y siete centímetros cuadrados.", ec("π · 20² ≈ 1257 cm²")),
+            e("Una mediana: pi por catorce al cuadrado. Unos seiscientos dieciséis.", ec("π · 14² ≈ 616 cm²")),
+            e("Las dos medianas juntas: mil doscientos treinta y dos. Menos que la grande.", ec("2 · 616 = 1232 < 1257")),
+            e("El radio va al cuadrado: un poco más de radio es mucha más pizza.", {"tipo": "barras", "items": [{"nombre": "Grande", "valor": 1257}, {"nombre": "Dos medianas", "valor": 1232}]}),
+            e("El economista ahora vende porciones de la grande al precio de la mediana.", P3("noche", "general", personajes=[{"x": 1.7, "z": 4, "accion": "rie"}], comercios={"izq": "PIZZERIA", "der": "HELADERIA", "izq_n": [6, 12], "der_n": [4, 4]}), sfx_fin="fahhh"),
+            e("Desafío: ¿qué conviene, una de treinta o dos de veinte? Comentá.", cuenta("π·15²  vs  2·π·10²")),
+        ]),
+    ]),
+    curso("combinatoria", ["combinatoria", "secundaria"], [
+        ("Combinatoria: las ventanillas de la municipalidad", "Para un trámite hay que pasar por tres ventanillas. Hay muchísimos caminos. Todos terminan mal.", [
+            e("En este pueblo cualquier trámite pasa por tres ventanillas de la municipalidad.", P3("dia", ["general", "grua"], personajes=[{"x": 0, "z": 2, "accion": "parado"}], edificio="MUNICIPALIDAD"), sfx_fin="huss"),
+            e("La primera tiene cuatro empleados. La segunda, tres. La tercera, dos. Y cada uno te dice algo distinto.", P3("dia", "general", personajes=[{"x": -2.6, "z": 1.5, "accion": "señala"}, {"x": 0, "z": 2.5, "accion": "saluda"}, {"x": 2.6, "z": 1.5, "accion": "rie"}], edificio="MUNICIPALIDAD")),
+            e("El comité asegura que la experiencia es siempre la misma. Mienten, como siempre.", P3("dia", "primer", personajes=[{"x": 0, "z": 1, "accion": "parado"}]), sfx_fin="bruh"),
+            e("Principio de multiplicación: si cada paso tiene opciones independientes, se multiplican.", ec("4 · 3 · 2")),
+            e("Cuatro por tres por dos: veinticuatro caminos distintos para el mismo trámite.", ec("4 · 3 · 2 = 24")),
+            e("Y si importa el orden de cuatro papeles que entregás, es un factorial.", ec("4! = 4 · 3 · 2 · 1 = 24")),
+            e("Con diez papeles ya son más de tres millones de órdenes posibles.", ec("10! = 3.628.800")),
+            e("Probé los veinticuatro caminos. En todos me faltaba el mismo sello.", P3("rojo", ["general", "primer"], personajes=[{"x": 0, "z": 1, "accion": "asusta"}], edificio="MUNICIPALIDAD", cartel="FALTA SELLO"), sfx_fin="fahhh"),
+            e("El error común: sumar las opciones en vez de multiplicarlas.", pers(7, "suman en vez de multiplicar")),
+            e("Desafío: tres remeras, cuatro pantalones y dos zapatillas. ¿Cuántos conjuntos distintos?", cuenta("3 · 4 · 2 = ?")),
+        ]),
+    ]),
+    curso("series", ["series", "analisis"], [
+        ("Series geométricas: el pozo que no llegaba al centro de la Tierra", "El comité cavó un pozo: cada día la mitad que el anterior. Juraban que llegaban al centro de la Tierra.", [
+            e("En este pueblo el comité decidió cavar un pozo para encontrar agua.", P3("dia", ["general", "grua"], personajes=[{"x": -2.6, "z": 1.5, "accion": "salta"}, {"x": 0, "z": 2.5, "accion": "señala"}, {"x": 2.6, "z": 1.5, "accion": "salta"}], cartel="POZO MUNICIPAL"), sfx_fin="huss"),
+            e("El primer día cavaron un metro. Cada día siguiente, la mitad que el anterior.", P3("dia", "general", personajes=[{"x": 0, "z": 2, "accion": "salta"}], cartel="POZO MUNICIPAL")),
+            e("Según el economista, si cavan para siempre, llegan al centro de la Tierra.", P3("dia", "primer", personajes=[{"x": 0, "z": 1, "accion": "señala"}]), sfx_fin="bruh"),
+            e("Eso es una serie geométrica: uno más un medio más un cuarto más un octavo.", ec("1 + 1/2 + 1/4 + 1/8 + …")),
+            e("Cada término es el anterior por un medio. Esa es la razón.", ec("r = 1/2")),
+            e("Si la razón está entre menos uno y uno, la suma infinita tiene un límite: a sobre uno menos r.", ec("S = a / (1 − r)")),
+            e("Uno sobre uno menos un medio: dos. Por más que caven para siempre, no pasan de dos metros.", ec("S = 1 / (1 − 1/2) = 2")),
+            e("Dos metros. El agua estaba a tres. Y en la canilla.", P3("dia", ["general", "primer"], personajes=[{"x": 0, "z": 1, "accion": "rie"}, {"x": -2.8, "z": 2, "accion": "asusta"}], cartel="POZO MUNICIPAL"), sfx_fin="fahhh"),
+            e("Casi todos creen que sumar infinitas cosas siempre da infinito.", pers(8, "creen que da infinito")),
+            e("Desafío: uno más un tercio más un noveno, para siempre. ¿Cuánto da?", cuenta("1 / (1 − 1/3) = ?")),
+        ]),
+    ]),
+    curso("función lineal", ["funcionlineal", "secundaria"], [
+        ("Función lineal: la emergencia por calor del comité", "El comité midió la temperatura en una escala inventada y declaró emergencia.", [
+            e("En este pueblo el comité inventó su propio termómetro: grados municipales.", P3("rojo", ["general", "primer"], personajes=[{"x": 0, "z": 2, "accion": "señala"}], edificio="MUNICIPALIDAD", cartel="72 GRADOS MUNICIPALES"), sfx_fin="huss"),
+            e("Marcaba setenta y dos. Declararon emergencia, cerraron todo y cobraron una tasa de calor.", P3("rojo", "general", personajes=[{"x": -2.6, "z": 1.5, "accion": "asusta"}, {"x": 2.6, "z": 1.5, "accion": "asusta"}], edificio="MUNICIPALIDAD")),
+            e("La regla del termómetro: el doble de los grados de verdad, más veintiocho.", ec("M = 2C + 28")),
+            e("Eso es una función lineal: una pendiente y una ordenada al origen.", ec("y = m·x + b", "m = 2,  b = 28")),
+            e("Su gráfico es una recta: por cada grado real, sube dos municipales.", {"tipo": "grafico", "expr": "2*x+28", "xmin": 0, "xmax": 40, "area": False}),
+            e("Para volver a grados de verdad, despejás: restás veintiocho y dividís por dos.", ec("C = (M − 28) / 2")),
+            e("Setenta y dos menos veintiocho, cuarenta y cuatro. Dividido dos: veintidós grados.", ec("C = (72 − 28) / 2 = 22")),
+            e("Veintidós grados. Un día hermoso. La tasa de calor se cobró igual.", P3("dia", ["general", "primer"], personajes=[{"x": 0, "z": 1, "accion": "parado"}], edificio="MUNICIPALIDAD"), sfx_fin="fahhh"),
+            e("El error clásico: despejar en el orden equivocado. Primero restás, después dividís.", pers(7, "dividen antes de restar")),
+            e("Desafío: si marca cien grados municipales, ¿cuántos grados reales son?", cuenta("C = (100 − 28) / 2")),
+        ]),
+    ]),
+    curso("optimización", ["derivadas", "optimizacion", "universidad"], [
+        ("Optimización: el cerco de la plaza con la derivada", "El intendente compró cuarenta metros de alambre para cercar la plaza más grande posible. El comité la hizo flaquita.", [
+            e("En este pueblo el intendente compró cuarenta metros de alambre para hacer la plaza más grande posible.", P3("dia", ["grua", "general"], personajes=[{"x": 0, "z": 2, "accion": "señala"}], edificio="MUNICIPALIDAD", cartel="40 M DE ALAMBRE"), sfx_fin="huss"),
+            e("El comité la hizo de dieciocho por dos. Flaquita como un pasillo.", P3("dia", "general", personajes=[{"x": -2.6, "z": 1.5, "accion": "baila"}, {"x": 2.6, "z": 1.5, "accion": "baila"}], edificio="MUNICIPALIDAD")),
+            e("Treinta y seis metros cuadrados. Ni para un asado.", P3("dia", "primer", personajes=[{"x": 0, "z": 1, "accion": "rie"}]), sfx_fin="bruh"),
+            e("Si un lado mide x, el otro mide veinte menos x. Así el perímetro da cuarenta.", ec("2x + 2(20 − x) = 40")),
+            e("El área es x por veinte menos x.", ec("A(x) = x(20 − x)", "= 20x − x²")),
+            e("El área máxima está donde la derivada vale cero: la tangente está plana.", tg("20*x-x**2", 0, 20)),
+            e("Derivás: veinte menos dos x. La igualás a cero.", ec("A'(x) = 20 − 2x = 0", "x = 10")),
+            e("Un cuadrado de diez por diez: cien metros cuadrados. Casi el triple.", ec("A(10) = 10 · 10 = 100")),
+            e("El intendente inauguró la plaza con una placa: idea del comité.", P3("dia", ["general", "primer"], personajes=[{"x": 0, "z": 1, "accion": "parado"}, {"x": -2.8, "z": 2, "accion": "baila"}], edificio="MUNICIPALIDAD", cartel="IDEA DEL COMITE"), sfx_fin="fahhh"),
+            e("Desafío: con sesenta metros de alambre, ¿cuál es la plaza más grande?", cuenta("A(x) = x(30 − x)")),
         ]),
     ]),
 )

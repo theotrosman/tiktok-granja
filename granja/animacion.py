@@ -1025,8 +1025,9 @@ def _capa_marca(texto):
 
 
 class Animador:
-    def __init__(self, escenas, inicios, fin, palabras, nombre_canal, parte=None, marca=None, fondo="formulas", lector=None):
+    def __init__(self, escenas, inicios, fin, palabras, nombre_canal, parte=None, marca=None, fondo="formulas", lector=None, portada=None):
         self.fondo, self.lector = fondo, lector
+        self.portada = envolver(str(portada).upper(), 58, 600)[:2] if portada else []
         self.escenas, self.inicios, self.fin, self.palabras = escenas, inicios, fin, palabras
         self.canal, self.parte = nombre_canal, parte
         self.starts = sorted(w["t"] for w in palabras)
@@ -1069,4 +1070,12 @@ class Animador:
             img = Image.blend(img, Image.new("RGB", (W, H), BLANCO), 0.35)
         if self.marca is not None:
             img.paste(self.marca, (W - 428, 156), self.marca)
+        if self.portada and t < 3.2:  # título de portada en los primeros 3 segundos: que se sepa al toque de qué va (retención)
+            q = pop(t / 0.35) if t < 3.0 else max(0.0, (3.2 - t) / 0.2)
+            dd = ImageDraw.Draw(img)
+            for k, l in enumerate(self.portada):
+                a = ancho_txt(l, 58) + 40
+                y = 248 + k * 82
+                _barra(dd, W / 2 - a / 2, y - 38, W / 2 + a / 2, y + 38, ACIDO if k == 0 else BLANCO, NEGRO, 8)
+                txt(dd, (W / 2, y), l, max(10, int(58 * min(q, 1.06))), NEGRO)
         return img

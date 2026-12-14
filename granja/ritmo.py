@@ -37,9 +37,12 @@ def espera_segundos(e):
 
 
 def _ajustar_noche(ts):
+    """Nada de noche; y la mañana temprano (8 a 11, todos en clase o trabajando) se corre al pico del mediodía."""
     d = datetime.fromtimestamp(ts)
     if DESCANSO[0] <= d.hour < DESCANSO[1]:
-        d = d.replace(hour=DESCANSO[1], minute=random.randint(0, 40), second=0)
+        d = d.replace(hour=DESCANSO[1], minute=0, second=0)
+    if DESCANSO[1] <= d.hour < 11:
+        d = d.replace(hour=11, minute=random.randint(30, 59), second=0)
     return d.timestamp()
 
 

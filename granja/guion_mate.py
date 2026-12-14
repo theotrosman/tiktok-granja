@@ -246,6 +246,17 @@ def _normalizar(g):
     return g
 
 
+def descripcion(k, n, gancho):
+    """'Parte k/n · gancho' y, si no es la última, la invitación a la siguiente (las series retienen seguidores).
+    Máx 150 caracteres, cortando en una palabra entera."""
+    cola = f" · Parte {k + 1} en mi perfil" if k < n else ""
+    cab = f"Parte {k}/{n} · " if n > 1 else ""
+    g, lim = str(gancho).strip(), 150 - len(cab) - len(cola)
+    if len(g) > lim:
+        g = g[:lim - 1].rsplit(" ", 1)[0].rstrip(" .,;:") + "…"
+    return cab + g + cola
+
+
 def generar():
     cliente = _cliente()
     est = leer("series.json", {"actual": None, "usados": []})
@@ -254,7 +265,7 @@ def generar():
         libres = [t for t in TEMAS if t not in est["usados"]] or TEMAS
         tema = TEMAS[int(os.getenv("TEMA_IDX"))] if os.getenv("TEMA_IDX") else cerebro.elegir("tema", libres)
         plan = _llamar(cliente, PLAN.format(idioma=config.IDIOMA), f"Tema: {tema}", 0.7)["partes"][:5]
-        voz, tono, vel = cerebro.elegir("voz", VOCES), random.choice(["-6Hz", "-3Hz", "+0Hz", "+3Hz", "+6Hz"]), random.choice(["+10%", "+14%", "+18%"])
+        voz, tono, vel = cerebro.elegir("voz", VOCES), random.choice(["-6Hz", "-3Hz", "+0Hz", "+3Hz", "+6Hz"]), random.choice(["+16%", "+20%", "+24%"])
         act = {"tema": tema, "partes": plan, "hechas": 0, "resumenes": [], "voz": voz, "tono": tono, "velocidad": vel}
     k, n = act["hechas"], len(act["partes"])
     contexto = {"tema": act["tema"], "plan_del_curso": act["partes"], "esta_es_la_parte": k + 1, "de": n,
@@ -285,7 +296,7 @@ def generar():
             if solo_texto > 4:  # tienen que ser ilustraciones del tema, no puro texto
                 continue
             palabras = sum(len(_texto(e.get("narracion")).split()) for e in g["escenas"])
-            if not 60 <= palabras <= 135:  # ni un video vacío ni uno que se pase del minuto
+            if not 60 <= palabras <= 115:  # ni un video vacío ni uno que se pase del minuto
                 continue
             nota, consejo = cerebro.criticar(_llamar, cliente, g)
             print(f"[crítico] nota {nota:.1f}" + (f" -> reescribir: {consejo[:90]}" if nota < 7 and intento < 1 else ""))
@@ -309,8 +320,8 @@ def generar():
     g["fondo"] = "clip" if clips_de_fondo() else "formulas"
     g["hook"] = g["escenas"][0]["narracion"][:140]
     gancho = _texto(g.get("descripcion")) or titulo
-    g["descripcion"] = f"Parte {k + 1}/{n} · {gancho}"[:100]
-    fijos = ["matematica", "aprendeentiktok"]
+    g["descripcion"] = descripcion(k + 1, n, gancho)
+    fijos = (["enestepueblo"] if fmt == "pueblo" else []) + ["matematica", "aprendeentiktok"]
     g["hashtags"] = ([h for h in g.get("hashtags", []) if h.lower() not in fijos][:3] + fijos)[:5]
     guardar("ultimo_guion.json", g)
     act["hechas"] = k + 1

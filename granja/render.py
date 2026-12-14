@@ -4,6 +4,7 @@ import random
 import re
 import shutil
 import subprocess
+import time
 import uuid
 from pathlib import Path
 
@@ -106,13 +107,32 @@ class _Lector:
         self.p.wait()
 
 
+def portada(g):
+    """Título corto para los primeros segundos: la parte después de ':' del título (la historia), o el título entero."""
+    t = str(g.get("portada") or g.get("titulo") or "").strip()
+    t = t.split(":", 1)[1].strip() if ":" in t else t
+    return t[:48] or None
+
+
 def renderizar(g, salida_dir=None, musica_vol=0.12):
     id_ = uuid.uuid4().hex[:8]
     w = config.TRABAJO / id_
     w.mkdir(parents=True)
     escenas = g["escenas"]
+    v0 = escenas[0].get("visual") if escenas else None
+    if isinstance(v0, dict) and v0.get("tipo") == "pueblo3d":  # el primer cuadro ya se mueve: la cámara se acerca de golpe al narrador
+        cam = v0.get("camara")
+        resto = [c for c in (cam if isinstance(cam, list) else [cam]) if c and c != "crash"]
+        v0["camara"] = ["crash"] + resto[:1]
     texto = " ".join(e["narracion"] for e in escenas)
-    palabras = voz.narrar(texto, g.get("voz", config.VOZ_NARRADOR), w / "voz.mp3", g.get("velocidad", "+10%"), g.get("tono", "+0Hz"))
+    for intento in range(4):  # el servicio de voz a veces devuelve un audio vacío: se reintenta antes de rendirse
+        palabras = voz.narrar(texto, g.get("voz", config.VOZ_NARRADOR), w / "voz.mp3", g.get("velocidad", "+10%"), g.get("tono", "+0Hz"))
+        try:
+            if palabras and _duracion(w / "voz.mp3") > 1:
+                break
+        except RuntimeError:
+            pass
+        time.sleep(5 * (intento + 1))
 
     # cuándo empieza cada escena: según cuántas palabras tiene la narración anterior
     inicios, acum = [], 0
@@ -132,7 +152,7 @@ def renderizar(g, salida_dir=None, musica_vol=0.12):
                 g["descripcion"] = f"{g['descripcion']} · Fondo: {cred}"
         except (OSError, ValueError):
             pass
-    an = Animador(escenas, inicios, dur, palabras, config.NOMBRE_CANAL, g.get("parte"), config.MARCA, fondo, lector)
+    an = Animador(escenas, inicios, dur, palabras, config.NOMBRE_CANAL, g.get("parte"), config.MARCA, fondo, lector, portada(g))
 
     destino = (salida_dir or config.COLA) / f"{id_}.mp4"
     parcial = w / "salida.mp4"  # se arma en la carpeta de trabajo y recién completo pasa a la cola
