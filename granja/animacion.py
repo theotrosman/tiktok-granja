@@ -1032,6 +1032,7 @@ class Animador:
         self.canal, self.parte = nombre_canal, parte
         self.starts = sorted(w["t"] for w in palabras)
         self.marca = _capa_marca(marca) if marca else None
+        self._primero = None
 
     def _idx(self, t):
         i = 0
@@ -1041,6 +1042,22 @@ class Animador:
         return i
 
     def cuadro(self, t):
+        img = self._cuadro(t)
+        quedan = self.fin - t
+        if self.parte and self.parte[0] < self.parte[1] and 0.4 < quedan < 2.8:  # serie: que vayan a buscar la siguiente
+            q = pop((2.8 - quedan) / 0.3)
+            d = ImageDraw.Draw(img)
+            l = f"PARTE {self.parte[0] + 1} EN MI PERFIL"
+            a = ancho_txt(l, 44) + 44
+            _barra(d, W / 2 - a / 2, 776, W / 2 + a / 2, 844, ACIDO, NEGRO, 8)
+            txt(d, (W / 2, 810), l, max(10, int(44 * min(q, 1.06))), NEGRO)
+        if quedan < 0.35:  # el final se funde con el primer cuadro: al repetirse, el loop no se nota (más re-vistas)
+            if self._primero is None:
+                self._primero = self._cuadro(0.0)
+            img = Image.blend(img, self._primero, c01(1 - quedan / 0.35))
+        return img
+
+    def _cuadro(self, t):
         i = self._idx(t)
         esc = self.escenas[i]
         ini = self.inicios[i]
@@ -1065,13 +1082,16 @@ class Animador:
         _hud(img, t, self.fin, self.canal, self.parte, col)
         # glitch: fuerte en el hook, corto en cada corte, un poquito con cada palabra
         glitch = 0.5 * math.exp(-tl * 12) + 0.12 * pulso + (0.9 * math.exp(-tl * 4) if i == 0 else 0.0)
+        if t < 0.15:  # el primer cuadro es la miniatura del perfil: limpio, sin glitch
+            glitch *= t / 0.15
         img = post(img, t, glitch, i)
         if i > 0 and tl < 0.05:
             img = Image.blend(img, Image.new("RGB", (W, H), BLANCO), 0.35)
         if self.marca is not None:
             img.paste(self.marca, (W - 428, 156), self.marca)
         if self.portada and t < 3.2:  # título de portada en los primeros 3 segundos: que se sepa al toque de qué va (retención)
-            q = pop(t / 0.35) if t < 3.0 else max(0.0, (3.2 - t) / 0.2)
+            # completo desde el cuadro 0 (TikTok lo usa de miniatura en el perfil), con un latido para que no esté quieto
+            q = (1 + 0.05 * math.sin(t * 9) * math.exp(-t)) if t < 3.0 else max(0.0, (3.2 - t) / 0.2)
             dd = ImageDraw.Draw(img)
             for k, l in enumerate(self.portada):
                 a = ancho_txt(l, 58) + 40

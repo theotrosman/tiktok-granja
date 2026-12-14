@@ -152,6 +152,13 @@ def renderizar(g, salida_dir=None, musica_vol=0.12):
     id_ = uuid.uuid4().hex[:8]
     w = config.TRABAJO / id_
     w.mkdir(parents=True)
+    try:
+        return _renderizar(g, w, id_, salida_dir)
+    finally:  # aunque falle, no quedan carpetas de trabajo colgadas
+        shutil.rmtree(w, ignore_errors=True)
+
+
+def _renderizar(g, w, id_, salida_dir):
     escenas = asignar_elenco(g["escenas"])
     v0 = escenas[0].get("visual") if escenas else None
     if isinstance(v0, dict) and v0.get("tipo") == "pueblo3d":  # el primer cuadro ya se mueve: la cámara se acerca de golpe al narrador
@@ -167,6 +174,8 @@ def renderizar(g, salida_dir=None, musica_vol=0.12):
         except RuntimeError:
             pass
         time.sleep(5 * (intento + 1))
+    else:
+        raise RuntimeError("el servicio de voz no devolvió audio después de 4 intentos")
 
     # cuándo empieza cada escena: según cuántas palabras tiene la narración anterior
     inicios, acum = [], 0
@@ -225,7 +234,4 @@ def renderizar(g, salida_dir=None, musica_vol=0.12):
     destino.with_suffix(".json").write_text(json.dumps(
         {k: g.get(k) for k in ("titulo", "descripcion", "hashtags", "parte", "formato", "fondo", "voz", "tema", "hook")}, ensure_ascii=False))
     shutil.move(str(parcial), str(destino))  # el mp4 aparece en la cola al final: nunca hay videos a medias
-    for f in w.iterdir():
-        f.unlink()
-    w.rmdir()
     return destino

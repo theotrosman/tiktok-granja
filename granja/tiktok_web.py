@@ -93,7 +93,28 @@ def _agregar_sonido(page):
             pass
 
 
-def subir(video: Path, meta: dict):
+LISTO = re.compile(r"(se (ha )?publicado|publicaci[oó]n (exitosa|completada)|tu video (se est[aá] publicando|ya est[aá])|"
+                   r"subir (otro|otra|m[aá]s)|upload another|your video (has been|is being) (posted|uploaded)|video published|"
+                   r"administrar publicaciones|manage posts)", re.I)
+
+
+def _confirmado(page, url0, espera=90):
+    """True si TikTok mostró que el video se publicó (cambió de página o apareció el aviso). Antes se daba por hecho."""
+    fin = time.time() + espera
+    while time.time() < fin:
+        if page.url != url0 and "upload" not in page.url:
+            return True
+        try:
+            if LISTO.search(page.inner_text("body", timeout=3000)):
+                return True
+        except Exception:
+            pass
+        page.wait_for_timeout(3000)
+    return False
+
+
+def subir(video: Path, meta: dict) -> bool:
+    """Sube y devuelve True solo si TikTok confirma la publicación."""
     with sync_playwright() as p:
         ctx = _contexto(p, config.TIKTOK_VISIBLE)
         page = ctx.pages[0] if ctx.pages else ctx.new_page()
@@ -147,12 +168,16 @@ def subir(video: Path, meta: dict):
                 if boton.is_enabled():
                     break
                 page.wait_for_timeout(3000)
+            url0 = page.url
             boton.click()
             ahora = page.get_by_role("button", name=re.compile(r"publicar ahora|post now", re.I))
             page.wait_for_timeout(3000)
             if ahora.count():
                 ahora.first.click()
-            page.wait_for_timeout(10_000)
+            ok = _confirmado(page, url0)
+            if not ok:
+                page.screenshot(path=str(config.RAIZ / "out" / "error_subida.png"))
+            return ok
         except Exception:
             page.screenshot(path=str(config.RAIZ / "out" / "error_subida.png"))
             raise

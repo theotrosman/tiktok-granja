@@ -8,6 +8,7 @@
   python main.py subir     -> publica YA el video más viejo de la cola
 """
 import json
+import shutil
 import sys
 import threading
 import time
@@ -37,11 +38,9 @@ def _limpiar_restos():
         if not v.with_suffix(".json").exists():
             v.unlink(missing_ok=True)
     if config.TRABAJO.exists():
-        for d in config.TRABAJO.iterdir():
-            if d.is_dir():
-                for f in d.iterdir():
-                    f.unlink(missing_ok=True)
-                d.rmdir()
+        for d in config.TRABAJO.iterdir():  # solo restos de más de 2 horas: otro proceso puede estar renderizando ahora
+            if d.is_dir() and time.time() - d.stat().st_mtime > 7200:
+                shutil.rmtree(d, ignore_errors=True)
 
 
 avisado = [False]
@@ -107,7 +106,10 @@ def correr():
         video = pendientes[0]
         meta = json.loads(video.with_suffix(".json").read_text())
         try:
-            tiktok_web.subir(video, meta)
+            if not tiktok_web.subir(video, meta):
+                apartar(video, "TikTok no confirmó la publicación")
+                time.sleep(600)
+                continue
             print(f"[subido] {meta['titulo']}")
             ritmo.registrar()
             cerebro.registrar_publicacion(meta)
@@ -116,6 +118,16 @@ def correr():
         except Exception:
             traceback.print_exc()
             time.sleep(600)  # algo falló: no se reintenta a toda velocidad
+
+
+def apartar(video, motivo):
+    """Un video que quizás no se publicó va a out/revisar (ni se borra ni se reintenta solo: evita duplicados)."""
+    dest = config.RAIZ / "out" / "revisar"
+    dest.mkdir(parents=True, exist_ok=True)
+    for f in (video, video.with_suffix(".json")):
+        if f.exists():
+            shutil.move(str(f), str(dest / f.name))
+    print(f"[aviso] {motivo}: {video.name} quedó en out/revisar para mirarlo a mano")
 
 
 def clave():
@@ -194,7 +206,9 @@ if __name__ == "__main__":
         from granja import ritmo, tiktok_web
         v = sorted(config.COLA.glob("*.mp4"), key=lambda p: p.stat().st_mtime)[0]
         m = json.loads(v.with_suffix(".json").read_text())
-        tiktok_web.subir(v, m)
+        if not tiktok_web.subir(v, m):
+            apartar(v, "TikTok no confirmó la publicación")
+            sys.exit(1)
         ritmo.registrar()
         cerebro.registrar_publicacion(m)
         v.unlink(missing_ok=True)
