@@ -4,6 +4,7 @@ deja de ser un monólogo y pasa a ser una escena con diálogo."""
 import asyncio
 import re
 import subprocess
+import threading
 from pathlib import Path
 
 import edge_tts
@@ -34,9 +35,31 @@ async def _sintetizar(texto: str, voz: str, destino: Path, velocidad: str, tono:
     return palabras
 
 
+def _correr(hacer):
+    """asyncio.run(hacer()), pero si este hilo ya tiene un loop andando (el mundo 3D deja Playwright abierto entre
+    videos y con eso cualquier asyncio.run falla), la voz se sintetiza en un hilo aparte con su propio loop."""
+    try:
+        asyncio.get_running_loop()
+    except RuntimeError:
+        return asyncio.run(hacer())
+    out = {}
+
+    def hilo():
+        try:
+            out["ok"] = asyncio.run(hacer())
+        except BaseException as ex:  # noqa: BLE001  (se relanza en el hilo que llamó)
+            out["error"] = ex
+    t = threading.Thread(target=hilo, daemon=True)
+    t.start()
+    t.join()
+    if "error" in out:
+        raise out["error"]
+    return out.get("ok")
+
+
 def narrar(texto: str, voz: str, destino: Path, velocidad: str = "+8%", tono: str = "+0Hz"):
     """Devuelve la lista de palabras con su inicio/fin en segundos."""
-    return asyncio.run(_sintetizar(texto, voz, destino, velocidad, tono))
+    return _correr(lambda: _sintetizar(texto, voz, destino, velocidad, tono))
 
 
 def _sumar(vel, extra):
@@ -73,7 +96,7 @@ def narrar_escenas(escenas, voz: str, destino: Path, velocidad: str = "+8%", ton
 
     RESPIRO = 0.12  # entre que uno termina y el otro contesta: rápido, como un corte de diálogo
     palabras, t0, wavs = [], 0.0, []
-    for k, (parte, pal) in enumerate(asyncio.run(todo())):
+    for k, (parte, pal) in enumerate(_correr(todo)):
         if not pal:
             raise RuntimeError("tramo de voz vacío")
         ini, fin = max(0.0, pal[0]["t"] - 0.05), pal[-1]["fin"] + RESPIRO
