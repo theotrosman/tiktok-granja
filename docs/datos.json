@@ -1,0 +1,212 @@
+[
+ {
+  "fecha": "2026-12-14",
+  "formato": "biblioteca",
+  "fondo": "clip",
+  "voz": "es-UY-MateoNeural",
+  "tema": "derivadas",
+  "vistas": 165,
+  "likes": 6,
+  "coments": 2
+ },
+ {
+  "fecha": "2026-12-14",
+  "formato": "biblioteca",
+  "fondo": "clip",
+  "voz": "es-ES-AlvaroNeural",
+  "tema": "derivadas",
+  "vistas": 181,
+  "likes": 9,
+  "coments": 0
+ },
+ {
+  "fecha": "2026-12-14",
+  "formato": "biblioteca",
+  "fondo": "clip",
+  "voz": "es-CO-GonzaloNeural",
+  "tema": "derivadas",
+  "vistas": 158,
+  "likes": 9,
+  "coments": 2
+ },
+ {
+  "fecha": "2026-12-14",
+  "formato": "biblioteca",
+  "fondo": "clip",
+  "voz": "es-UY-MateoNeural",
+  "tema": "exponenciales",
+  "vistas": 158,
+  "likes": 4,
+  "coments": 0
+ },
+ {
+  "fecha": "2026-12-14",
+  "formato": "reddit_especial",
+  "fondo": "clip",
+  "voz": "es-AR-ElenaNeural",
+  "tema": "límites: asíntotas",
+  "vistas": 190,
+  "likes": 7,
+  "coments": 2
+ },
+ {
+  "fecha": "2026-12-14",
+  "formato": "reddit_picante",
+  "fondo": "clip",
+  "voz": "es-AR-ElenaNeural",
+  "tema": "derivadas: la tangente",
+  "vistas": 153,
+  "likes": 7,
+  "coments": 1
+ },
+ {
+  "fecha": "2026-12-15",
+  "formato": "reddit_picante",
+  "fondo": "clip",
+  "voz": "es-AR-TomasNeural",
+  "tema": "exponenciales: el doble cada noche",
+  "vistas": 159,
+  "likes": 3,
+  "coments": 1
+ },
+ {
+  "fecha": "2026-12-15",
+  "formato": "biblioteca",
+  "fondo": "clip",
+  "voz": "es-AR-TomasNeural",
+  "tema": "derivadas",
+  "vistas": 143,
+  "likes": 8,
+  "coments": 1
+ },
+ {
+  "fecha": "2026-12-15",
+  "formato": "biblioteca",
+  "fondo": "clip",
+  "voz": "es-UY-MateoNeural",
+  "tema": "integrales",
+  "vistas": 148,
+  "likes": 10,
+  "coments": 0
+ },
+ {
+  "fecha": "2026-12-16",
+  "formato": "reddit_picante",
+  "fondo": "clip",
+  "voz": "es-UY-MateoNeural",
+  "tema": "límites: los laterales",
+  "vistas": 148,
+  "likes": 0,
+  "coments": 1
+ },
+ {
+  "fecha": "2026-12-16",
+  "formato": "biblioteca",
+  "fondo": "clip",
+  "voz": "es-UY-MateoNeural",
+  "tema": "trucos para integrar",
+  "vistas": 149,
+  "likes": 2,
+  "coments": 2
+ },
+ {
+  "fecha": "2026-12-16",
+  "formato": "dilema",
+  "fondo": "formulas",
+  "voz": "es-UY-MateoNeural",
+  "tema": "exponenciales: el peso que se duplica",
+  "vistas": 155,
+  "likes": 15,
+  "coments": 0
+ },
+ {
+  "fecha": "2026-12-17",
+  "formato": "biblioteca",
+  "fondo": "clip",
+  "voz": "es-CO-GonzaloNeural",
+  "tema": "integrales",
+  "vistas": 229,
+  "likes": 9,
+  "coments": 1
+ },
+ {
+  "fecha": "2026-12-17",
+  "formato": "reddit_picante",
+  "fondo": "clip",
+  "voz": "es-AR-ElenaNeural",
+  "tema": "integrales: el área bajo la curva",
+  "vistas": 293,
+  "likes": 15,
+  "coments": 0
+ },
+ {
+  "fecha": "2026-12-17",
+  "formato": "biblioteca",
+  "fondo": "clip",
+  "voz": "es-ES-AlvaroNeural",
+  "tema": "exponenciales",
+  "vistas": 98,
+  "likes": 1,
+  "coments": 0
+ },
+ {
+  "fecha": "2026-12-17",
+  "formato": "dilema",
+  "fondo": "formulas",
+  "voz": "es-UY-MateoNeural",
+  "tema": "series: el botón que paga la mitad",
+  "vistas": 378,
+  "likes": 21,
+  "coments": 0
+ },
+ {
+  "fecha": "2026-12-17",
+  "formato": "reddit_picante",
+  "fondo": "clip",
+  "voz": "es-UY-ValentinaNeural",
+  "tema": "series: la mitad cada vez",
+  "vistas": 102,
+  "likes": 5,
+  "coments": 0
+ },
+ {
+  "fecha": "2026-12-17",
+  "formato": "biblioteca",
+  "fondo": "clip",
+  "voz": "es-UY-MateoNeural",
+  "tema": "ecuaciones",
+  "vistas": 81,
+  "likes": 6,
+  "coments": 0
+ },
+ {
+  "fecha": "2026-12-17",
+  "formato": "biblioteca",
+  "fondo": "clip",
+  "voz": "es-CO-GonzaloNeural",
+  "tema": "trucos para integrar",
+  "vistas": 63,
+  "likes": 0,
+  "coments": 0
+ },
+ {
+  "fecha": "2026-12-17",
+  "formato": "biblioteca",
+  "fondo": "clip",
+  "voz": "es-MX-JorgeNeural",
+  "tema": "integrales",
+  "vistas": 47,
+  "likes": 1,
+  "coments": 0
+ },
+ {
+  "fecha": "2026-12-18",
+  "formato": "biblioteca",
+  "fondo": "clip",
+  "voz": "es-UY-MateoNeural",
+  "tema": "Pitágoras",
+  "vistas": 6,
+  "likes": 0,
+  "coments": 0
+ }
+]
